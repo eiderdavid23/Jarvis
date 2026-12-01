@@ -1340,7 +1340,107 @@ public class ManosServicio extends AccessibilityService {
         return err(motivo);
     }
 
-    private String[] escribir(String texto) {
+    // ---- Termux: su terminal no es un campo de texto de Android --------------------
+
+    private boolean esTermux() {
+        AccessibilityNodeInfo r = getRootInActiveWindow();
+        return r != null && r.getPackageName() != null
+                && r.getPackageName().toString().toLowerCase(java.util.Locale.ROOT).startsWith("com.termux");
+    }
+
+    /** Busca un elemento en TODAS las ventanas (menu flotante de Pegar, teclado...) por su texto exacto. */
+    private AccessibilityNodeInfo buscarEnVentanas(String[] nombres) {
+        java.util.List<AccessibilityWindowInfo> ventanas = getWindows();
+        if (ventanas == null) {
+            return null;
+        }
+        for (AccessibilityWindowInfo w : ventanas) {
+            AccessibilityNodeInfo raiz = w.getRoot();
+            if (raiz == null) {
+                continue;
+            }
+            java.util.ArrayList<AccessibilityNodeInfo> l = new java.util.ArrayList<AccessibilityNodeInfo>();
+            todos(raiz, l, 0);
+            for (AccessibilityNodeInfo n : l) {
+                String a = norm(n.getText());
+                String b = norm(n.getContentDescription());
+                for (String q : nombres) {
+                    if (a.equals(q) || b.equals(q)) {
+                        return n;
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    /** Escribe en Termux: copia el texto, abre el menu de la terminal y toca Pegar. */
+    private String[] escribirTermux(String texto) throws Exception {
+        boolean conEnter = texto.endsWith("\n");
+        String limpio = texto.replaceAll("[\\r\\n]+$", "");
+        if (limpio.isEmpty() && conEnter) {
+            return enterTermux();
+        }
+        android.content.ClipboardManager cm =
+                (android.content.ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+        if (cm == null) {
+            return err("no pude usar el portapapeles para escribir en Termux");
+        }
+        cm.setPrimaryClip(android.content.ClipData.newPlainText("jarvis", limpio));
+        dormir(200);
+        boolean pegado = false;
+        AccessibilityNodeInfo f = findFocus(AccessibilityNodeInfo.FOCUS_INPUT);
+        if (f != null && f.performAction(AccessibilityNodeInfo.ACTION_PASTE)) {
+            pegado = true;
+        }
+        if (!pegado) {
+            int[] t = tam();
+            Path p = new Path();
+            p.moveTo(t[0] / 2f, t[1] * 0.35f);
+            GestureDescription.Builder b = new GestureDescription.Builder();
+            b.addStroke(new GestureDescription.StrokeDescription(p, 0, 800));
+            if (!gesto(b.build())) {
+                return err("no pude mantener pulsada la terminal de Termux");
+            }
+            AccessibilityNodeInfo pegar = null;
+            for (long fin = System.currentTimeMillis() + 2500; pegar == null && System.currentTimeMillis() < fin; ) {
+                pegar = buscarEnVentanas(new String[]{"pegar", "paste"});
+                if (pegar == null) {
+                    dormir(150);
+                }
+            }
+            if (pegar == null) {
+                return err("en Termux no aparecio el menu Pegar (mantener pulsada la terminal); pidele al usuario que pegue a mano, el texto ya esta copiado");
+            }
+            pegado = pulsar(pegar);
+        }
+        if (!pegado) {
+            return err("no pude pegar el texto en Termux; ya esta copiado, que el usuario lo pegue a mano");
+        }
+        dormir(250);
+        if (conEnter) {
+            String[] r = enterTermux();
+            if (!r[0].equals("1")) {
+                return ok("texto pegado en Termux, pero " + r[1]);
+            }
+            return ok("texto escrito en Termux y enter pulsado");
+        }
+        return ok("texto escrito en Termux (falta pulsar enter si es un comando)");
+    }
+
+    /** Enter en Termux: pulsa la tecla Enter del teclado en pantalla (hay que tenerlo abierto). */
+    private String[] enterTermux() throws Exception {
+        AccessibilityNodeInfo e = buscarEnVentanas(new String[]{"enter", "intro", "entrar", "return", "retorno", "ir", "go"});
+        if (e == null) {
+            return err("no vi la tecla Enter del teclado; toca la terminal para abrir el teclado y vuelve a intentar");
+        }
+        return pulsar(e) ? ok("enter") : err("no pude pulsar Enter");
+    }
+
+    private String[] escribir(String texto) throws Exception {
+        if (esTermux()) {
+            return escribirTermux(texto);
+        }
         AccessibilityNodeInfo n = findFocus(AccessibilityNodeInfo.FOCUS_INPUT);
         if (n == null || !n.isEditable()) {
             // Sin foco: si hay un unico campo de texto visible se usa ese (ahorra un paso)
@@ -1367,7 +1467,10 @@ public class ManosServicio extends AccessibilityService {
                 ? ok("texto escrito") : err("la app no dejo escribir en ese campo");
     }
 
-    private String[] tecla(String t) throws InterruptedException {
+    private String[] tecla(String t) throws Exception {
+        if (esTermux() && (t.equals("enter") || t.equals("intro"))) {
+            return enterTermux();
+        }
         switch (t) {
             case "atras":
             case "back":
