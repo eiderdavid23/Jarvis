@@ -1714,6 +1714,20 @@ let escuchando = false;
 let vozActiva = false;
 let reinicioVoz = null;
 let erroresVoz = 0;
+let pendienteVoz = '';
+let silencioVoz = null;
+
+/* Si el reconocedor no cierra la frase solo (queda "escuchando" con el texto en gris), tras un
+   momento de silencio se toma lo ultimo que oyo como frase final y se envia. */
+function enviarPendienteVoz() {
+  clearTimeout(silencioVoz);
+  const t = pendienteVoz.trim();
+  pendienteVoz = '';
+  if (!t || !vozActiva || procesando) return;
+  try { recognition.abort(); } catch (e) {}
+  texto.value = t;
+  enviarMensaje(true);
+}
 
 function iniciarDictado() { try { recognition.start(); } catch (e) {} }
 
@@ -1737,6 +1751,8 @@ function entrarVoz() {
 function salirVoz() {
   vozActiva = false;
   clearTimeout(reinicioVoz);
+  clearTimeout(silencioVoz);
+  pendienteVoz = '';
   try { recognition.abort(); } catch (e) {}
   detenerHabla();
   cambiarModo('chat');
@@ -1762,6 +1778,11 @@ if (SR) {
     }
     if (vozActiva) vozUsuario.textContent = (final || interino).trim();
     else if (interino) { texto.value = interino; actualizarBotonAccion(); }
+    if (vozActiva) {
+      clearTimeout(silencioVoz);
+      if (final.trim()) pendienteVoz = '';
+      else if (interino.trim()) { pendienteVoz = interino; silencioVoz = setTimeout(enviarPendienteVoz, 1400); }
+    }
     if (final.trim()) {
       erroresVoz = 0;
       texto.value = final.trim();
@@ -1772,7 +1793,10 @@ if (SR) {
     escuchando = false;
     btnVoz.classList.remove('activo');
     if (estadoActual === 'escuchando') setEstado('reposo', 'En reposo');
-    if (vozActiva) { clearTimeout(reinicioVoz); reinicioVoz = setTimeout(escucharVoz, 400); }
+    if (vozActiva) {
+      if (pendienteVoz.trim()) enviarPendienteVoz();
+      clearTimeout(reinicioVoz); reinicioVoz = setTimeout(escucharVoz, 400);
+    }
   };
   recognition.onerror = (ev) => {
     if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
@@ -2310,5 +2334,6 @@ if ('serviceWorker' in navigator) {
 <script src="/orbita_agentes.js"></script>
 <script src="/arrastrar.js"></script>
 <script src="/copiar-limpio.js"></script>
+<script src="/envio_directo.js"></script>
 </body>
 </html>

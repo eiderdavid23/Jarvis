@@ -25,7 +25,7 @@
 
 /* --- Cabecera: marca + En linea + engranaje --- */
 #barra .hrzMarca {
-  position: absolute; left: 110px; right: auto; bottom: auto;
+  position: absolute; left: 58px; right: auto; bottom: auto;
   top: calc(env(safe-area-inset-top, 0px) + 16px); height: 40px;
   display: flex; align-items: center; justify-content: flex-start; gap: 9px; pointer-events: none;
 }

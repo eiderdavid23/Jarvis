@@ -2,8 +2,8 @@
 
 > Para la IA que reciba este archivo: este es el contexto del proyecto y las reglas de trabajo de David. Síguelas al pie de la letra. Si algo no está aquí, pregunta; no lo inventes.
 
-Última actualización: 21 nov 2026
-Versión actual: 1.62 (ver CAMBIOS.md)
+Última actualización: 2 dic 2026
+Versión actual: 1.65 (ver CAMBIOS.md)
 Ubicación: este archivo vive en la raíz del repo (`~/jarvis/CONTEXTO_JARVIS.md`). No poner llaves ni contraseñas aquí: el repo es público.
 
 ---
@@ -30,6 +30,11 @@ David trabaja **desde un celular Android con Termux** (bash, Python, Node.js) y 
 ## 2. Registro de tareas (marcar cada una al terminarla)
 
 Pedido de David sobre la burbuja y las funciones:
+
+- [x] Tres arreglos de la app (pedido el 2 dic 2026, v1.65, solo web): pendiente probarlos en el celular.
+  - [x] El titulo «JARVIS / En linea» quedaba debajo de la esfera en el chat: ahora esta a la izquierda (`public/diseno_hrz.css`, `left: 58px`).
+  - [x] Modo voz: la frase se quedaba en gris y Jarvis no respondia; ahora, tras 1,4 s de silencio, se envia lo ultimo que oyo (`public/index.html`: `pendienteVoz`, `enviarPendienteVoz`).
+  - [x] Enviar con un solo toque con el teclado abierto (`public/envio_directo.js`, enlazado al final de `public/index.html`).
 
 - [ ] Leer notificaciones y responder WhatsApp (pedido el 2 dic 2026; David: si dice «Jarvis, respondele a X que...», responde sin pedir confirmacion):
   - [ ] Parte 1 (v1.64, APK + web): avisos por voz de las notificaciones. `app/nativo/NotifEscucha.java` (NotificationListenerService; guarda las ultimas 40 con su boton «Responder»), `AvisosVoz.java`, `AvisosPlugin.java`, `app/avisos_nativo.py` (lo llama `parches.py`), `public/avisos_notif.js` y `.css`. Requiere APK nueva, «Permitir ajustes restringidos» y «Acceso a notificaciones». Pendiente: probarla en el celular.
