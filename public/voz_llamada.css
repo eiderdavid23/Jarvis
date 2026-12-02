@@ -1,0 +1,77 @@
+/* Pantalla de llamada (modo voz): reloj, cronometro, transcripcion y botones */
+:root { --vzDesp: 44px; --vzSafe: env(safe-area-inset-bottom, 0px); }
+#panelVoz, #pieVoz { display: none !important; }
+body.m-voz #orbWrap { transform: translate3d(0, calc(var(--yVoz) + var(--vzDesp)), 0) scale(1); }
+body.m-voz #estado { opacity: 0; }
+
+#vozTop, #vozTexto, #vozEstado, #vozBotones, #vozTabs {
+  position: fixed; left: 0; right: 0; z-index: 4;
+  opacity: 0; pointer-events: none; transition: opacity .5s ease .25s;
+}
+body.m-voz #vozTop, body.m-voz #vozTexto, body.m-voz #vozEstado,
+body.m-voz #vozBotones, body.m-voz #vozTabs { opacity: 1; }
+body.m-voz #vozBotones, body.m-voz #vozTabs { pointer-events: auto; }
+
+/* Arriba: hora, fecha y pildora */
+#vozTop { top: calc(env(safe-area-inset-top, 0px) + 18px); text-align: center; }
+#vozHora {
+  font-size: 58px; font-weight: 700; letter-spacing: 3px; line-height: 1;
+  font-variant-numeric: tabular-nums; color: var(--texto);
+  text-shadow: 0 0 18px rgba(0,229,255,.35);
+}
+#vozHora i { font-style: normal; color: rgba(0,229,255,.4); animation: vzParpadeo 1s steps(1) infinite; }
+@keyframes vzParpadeo { 50% { opacity: .15; } }
+#vozFecha { margin-top: 8px; font-size: 14px; letter-spacing: 4px; color: var(--suave); }
+#vozPildora {
+  display: inline-flex; align-items: center; gap: 10px; margin-top: 14px; padding: 9px 22px;
+  border-radius: 999px; background: rgba(53,224,122,.08); border: 1px solid rgba(53,224,122,.4);
+  color: #d9fbe6; font-size: 15px; font-weight: 600;
+}
+#vozPildora .pto { width: 10px; height: 10px; border-radius: 50%; background: var(--verde); box-shadow: 0 0 8px var(--verde); }
+#vozPildora b { font-variant-numeric: tabular-nums; letter-spacing: 1px; }
+
+/* Transcripcion: franja entre la esfera y los botones (maximo ~22 % de la pantalla) */
+#vozTexto {
+  bottom: calc(var(--vzSafe) + 238px); padding: 0 24px; text-align: center;
+  max-height: min(22dvh, max(60px, calc(100dvh - var(--yVoz) - var(--vzDesp) - var(--orbG) - var(--vzSafe) - 250px)));
+  overflow-y: auto; scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 26px);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 26px);
+}
+#vozTexto::-webkit-scrollbar { display: none; }
+#vozTexto p { margin: 0 0 8px; line-height: 1.45; overflow-wrap: anywhere; }
+.vzU { color: var(--suave); font-style: italic; font-size: 15px; }
+.vzJ { color: #5ee9ff; font-size: 16px; }
+
+#vozEstado { bottom: calc(var(--vzSafe) + 208px); text-align: center; font-size: 17px; color: var(--cian); }
+
+/* Botones */
+#vozBotones { bottom: calc(var(--vzSafe) + 86px); display: flex; justify-content: space-evenly; padding: 0 14px; }
+.vzB { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.vzB span { font-size: 17px; color: var(--texto); }
+.vzB button {
+  width: 70px; height: 70px; border-radius: 50%; padding: 0; color: var(--cian);
+  background: rgba(0,229,255,.06); border: 1px solid rgba(0,229,255,.4);
+  display: flex; align-items: center; justify-content: center;
+  transition: transform .15s, opacity .25s, background .25s;
+}
+.vzB button:active { transform: scale(.92); }
+.vzB button.on { background: #3a1414; color: var(--rojo); border-color: rgba(255,90,90,.5); }
+.vzB button.off { opacity: .35; pointer-events: none; }
+.vzB button.rojo { background: var(--rojo); border-color: var(--rojo); color: #fff; box-shadow: 0 8px 28px rgba(255,90,90,.35); }
+
+/* Pestanas */
+#vozTabs {
+  bottom: calc(var(--vzSafe) + 12px); left: 14px; right: 14px; display: flex; gap: 6px; padding: 6px;
+  background: rgba(11,17,27,.85); border: 1px solid var(--linea); border-radius: 32px;
+}
+#vozTabs button {
+  flex: 1; height: 50px; border-radius: 25px; border: 1px solid transparent; background: transparent;
+  color: var(--suave); font-size: 18px; display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+#vozTabs button.on { background: rgba(0,229,255,.12); border-color: rgba(0,229,255,.45); color: var(--cian); }
+
+[data-tema="claro"] #vozTabs { background: #fff; }
+[data-tema="claro"] .vzJ { color: #0a7a90; }
+[data-tema="claro"] #vozPildora { color: #11633a; }
+[data-tema="claro"] #vozHora { text-shadow: none; }
