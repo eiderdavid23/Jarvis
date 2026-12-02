@@ -71,3 +71,4 @@ print('Barra de estado oscura')
 
 exec(open('manos_nativo.py', encoding='utf-8').read())
 exec(open('llama_nativo.py', encoding='utf-8').read())
+exec(open('avisos_nativo.py', encoding='utf-8').read())

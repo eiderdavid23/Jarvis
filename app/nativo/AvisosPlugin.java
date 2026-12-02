@@ -1,0 +1,173 @@
+package com.david.jarvis;
+
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
+import android.os.Build;
+import android.provider.Settings;
+
+import androidx.core.app.NotificationManagerCompat;
+
+import com.getcapacitor.JSArray;
+import com.getcapacitor.JSObject;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import org.json.JSONException;
+
+/** Puente entre la pagina de Jarvis y los avisos de notificaciones (Ajustes > Avisos de notificaciones). */
+@CapacitorPlugin(name = "Avisos")
+public class AvisosPlugin extends Plugin {
+
+    private SharedPreferences prefs() {
+        return getContext().getSharedPreferences(NotifEscucha.PREFS, Context.MODE_PRIVATE);
+    }
+
+    private boolean tieneAcceso() {
+        return NotificationManagerCompat.getEnabledListenerPackages(getContext())
+                .contains(getContext().getPackageName());
+    }
+
+    @PluginMethod
+    public void estado(PluginCall call) {
+        SharedPreferences p = prefs();
+        JSObject r = new JSObject();
+        r.put("acceso", tieneAcceso());
+        r.put("conectado", NotifEscucha.instancia != null);
+        r.put("voz", p.getBoolean("voz", true));
+        r.put("modo", p.getString("modo", "quien"));
+        r.put("trato", p.getString("trato", "Señor"));
+        call.resolve(r);
+    }
+
+    /** Guarda lo que venga: voz (true/false), modo (solo, quien, completo) y trato (Señor, Jefe o un nombre). */
+    @PluginMethod
+    public void configurar(PluginCall call) {
+        SharedPreferences.Editor e = prefs().edit();
+        if (call.hasOption("voz")) e.putBoolean("voz", Boolean.TRUE.equals(call.getBoolean("voz", true)));
+        String modo = call.getString("modo", "");
+        if ("solo".equals(modo) || "quien".equals(modo) || "completo".equals(modo)) e.putString("modo", modo);
+        String trato = call.getString("trato", "");
+        if (trato != null) {
+            trato = trato.replaceAll("\\s+", " ").trim();
+            if (trato.length() > 30) trato = trato.substring(0, 30);
+            if (!trato.isEmpty()) e.putString("trato", trato);
+        }
+        e.apply();
+        estado(call);
+    }
+
+    /** Lista las apps instaladas (las que tienen icono) y cuales estan activadas para avisar. */
+    @PluginMethod
+    public void apps(PluginCall call) {
+        Set<String> activas = prefs().getStringSet("apps", null);
+        if (activas == null) activas = NotifEscucha.POR_DEFECTO;
+        PackageManager pm = getContext().getPackageManager();
+        Intent i = new Intent(Intent.ACTION_MAIN);
+        i.addCategory(Intent.CATEGORY_LAUNCHER);
+        List<ResolveInfo> lista = pm.queryIntentActivities(i, 0);
+        Map<String, String[]> unicas = new HashMap<String, String[]>();
+        for (ResolveInfo ri : lista) {
+            String pk = ri.activityInfo.packageName;
+            if (pk.equals(getContext().getPackageName()) || unicas.containsKey(pk)) continue;
+            String nombre = String.valueOf(ri.loadLabel(pm));
+            unicas.put(pk, new String[]{pk, nombre, categoria(pk, ri.activityInfo.applicationInfo)});
+        }
+        List<String[]> filas = new ArrayList<String[]>(unicas.values());
+        Collections.sort(filas, new Comparator<String[]>() {
+            @Override
+            public int compare(String[] a, String[] b) {
+                return a[1].compareToIgnoreCase(b[1]);
+            }
+        });
+        JSArray arr = new JSArray();
+        for (String[] f : filas) {
+            JSObject o = new JSObject();
+            o.put("paquete", f[0]);
+            o.put("nombre", f[1]);
+            o.put("categoria", f[2]);
+            o.put("activa", activas.contains(f[0]));
+            arr.put(o);
+        }
+        JSObject r = new JSObject();
+        r.put("apps", arr);
+        call.resolve(r);
+    }
+
+    /** Guarda la lista completa de paquetes activados. */
+    @PluginMethod
+    public void guardarApps(PluginCall call) {
+        JSArray a = call.getArray("paquetes");
+        if (a == null) {
+            call.reject("faltan los paquetes");
+            return;
+        }
+        Set<String> nuevo = new HashSet<String>();
+        try {
+            for (int i = 0; i < a.length(); i++) {
+                String s = a.getString(i);
+                if (s != null && !s.isEmpty()) nuevo.add(s);
+            }
+        } catch (JSONException e) {
+            call.reject("lista no valida");
+            return;
+        }
+        prefs().edit().putStringSet("apps", nuevo).apply();
+        JSObject r = new JSObject();
+        r.put("guardadas", nuevo.size());
+        call.resolve(r);
+    }
+
+    /** Dice un aviso de ejemplo con la configuracion de ahora. */
+    @PluginMethod
+    public void probar(PluginCall call) {
+        SharedPreferences p = prefs();
+        String frase = NotifEscucha.frase(p.getString("trato", "Señor"), p.getString("modo", "quien"),
+                "WhatsApp", "María", "", "¿Vienes a cenar?");
+        AvisosVoz.de(getContext()).decir(frase);
+        JSObject r = new JSObject();
+        r.put("frase", frase);
+        call.resolve(r);
+    }
+
+    /** Abre la pantalla de Android donde se da «Acceso a notificaciones». */
+    @PluginMethod
+    public void abrirPermiso(PluginCall call) {
+        try {
+            Intent i = new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS);
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(i);
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("no pude abrir los ajustes: " + e.getMessage());
+        }
+    }
+
+    private static String categoria(String pk, ApplicationInfo ai) {
+        if (pk.equals("com.whatsapp") || pk.equals("com.whatsapp.w4b") || pk.equals("org.telegram.messenger")
+                || pk.equals("com.facebook.orca") || pk.equals("com.google.android.apps.messaging")) {
+            return "Mensajería";
+        }
+        if (pk.equals("com.google.android.gm")) return "Correo";
+        if (Build.VERSION.SDK_INT >= 26 && ai != null) {
+            if (ai.category == ApplicationInfo.CATEGORY_SOCIAL) return "Social";
+            if (ai.category == ApplicationInfo.CATEGORY_NEWS) return "Noticias";
+            if (ai.category == ApplicationInfo.CATEGORY_PRODUCTIVITY) return "Productividad";
+        }
+        return "";
+    }
+}
