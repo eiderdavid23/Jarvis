@@ -30,13 +30,13 @@
   display: flex; align-items: center; justify-content: flex-start; gap: 9px; pointer-events: none;
 }
 .hrzLogo { display: none; width: 30px; height: 30px; flex-shrink: 0; filter: drop-shadow(0 0 6px rgba(var(--pc-rgb), .55)); }
-.hrzNombre { font-family: var(--hrz-hud); font-weight: 700; font-size: 11px; letter-spacing: .04em; color: var(--pc); line-height: 1.1; }
+.hrzNombre { font-family: var(--hrz-hud); font-weight: 700; font-size: 13px; letter-spacing: .08em; color: var(--pc); line-height: 1.1; }
 .hrzLinea { display: flex; align-items: center; gap: 5px; font-size: 10.5px; color: var(--hrz-dim); margin-top: 2px; }
 .hrzLinea i { width: 6px; height: 6px; border-radius: 50%; background: var(--hrz-ok); box-shadow: 0 0 6px var(--hrz-ok); }
 .hrzLinea.off i { background: var(--hrz-bad); box-shadow: 0 0 6px var(--hrz-bad); }
 body.m-voz .hrzMarca { opacity: 0; }
 /* En el chat la esfera hace de logo; en el Panel se muestra el logo chico */
-body.hrz-panel .hrzLogo { display: block; }
+
 
 /* --- Barra inferior --- */
 #navHrz {

@@ -41,6 +41,7 @@ public class NotifEscucha extends NotificationListenerService {
     @Override
     public void onListenerConnected() {
         instancia = this;
+        BateriaAvisos.iniciar(this);
     }
 
     @Override

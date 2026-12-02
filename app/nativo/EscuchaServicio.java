@@ -68,6 +68,7 @@ public class EscuchaServicio extends Service {
                 startForeground(ID, b.build());
             }
             tomarCpu();
+            BateriaAvisos.iniciar(this);
         } catch (Exception e) {
             stopSelf();
             return START_NOT_STICKY;

@@ -132,6 +132,41 @@ public class AvisosPlugin extends Plugin {
         call.resolve(r);
     }
 
+    /** Estado de los avisos de bateria. Tambien arranca el receptor si aun no estaba. */
+    @PluginMethod
+    public void bateriaEstado(PluginCall call) {
+        BateriaAvisos.iniciar(getContext());
+        JSObject r = new JSObject();
+        r.put("activo", prefs().getBoolean("bat", true));
+        r.put("nivel", BateriaAvisos.nivel(getContext()));
+        r.put("notif", BateriaAvisos.puedeNotificar(getContext()));
+        call.resolve(r);
+    }
+
+    /** Activa o desactiva los avisos de bateria (activo: true/false). */
+    @PluginMethod
+    public void bateriaConfigurar(PluginCall call) {
+        boolean on = Boolean.TRUE.equals(call.getBoolean("activo", true));
+        SharedPreferences.Editor e = prefs().edit();
+        e.putBoolean("bat", on);
+        if (on) e.putInt("bat_enchufado", -1);
+        e.apply();
+        if (on) {
+            BateriaAvisos.iniciar(getContext());
+            BateriaAvisos.pedirPermiso(getActivity());
+        }
+        bateriaEstado(call);
+    }
+
+    /** Lanza un aviso de bateria de ejemplo (notificacion + voz). */
+    @PluginMethod
+    public void bateriaProbar(PluginCall call) {
+        int pct = BateriaAvisos.probar(getContext());
+        JSObject r = new JSObject();
+        r.put("nivel", pct);
+        call.resolve(r);
+    }
+
     /** Dice un aviso de ejemplo con la configuracion de ahora. */
     @PluginMethod
     public void probar(PluginCall call) {

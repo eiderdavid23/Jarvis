@@ -6,7 +6,7 @@ import shutil
 PAQ = 'android/app/src/main/java/com/david/jarvis'
 assert os.path.isdir(PAQ), 'avisos: no existe ' + PAQ
 
-for f in ('NotifEscucha.java', 'AvisosVoz.java', 'AvisosPlugin.java'):
+for f in ('NotifEscucha.java', 'AvisosVoz.java', 'AvisosPlugin.java', 'BateriaAvisos.java'):
     shutil.copy('nativo/' + f, PAQ + '/' + f)
 
 # MainActivity: registrar el plugin justo despues del de las Manos

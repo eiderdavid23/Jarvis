@@ -14,7 +14,7 @@
     '<circle cx="16" cy="16" r="13" stroke-width="1.4" opacity=".55"/>' +
     '<circle cx="16" cy="16" r="8.5" stroke-width="1.6"/>' +
     '<circle cx="16" cy="16" r="3.4" fill="currentColor" stroke="none"/></svg>' +
-    '<div><div class="hrzNombre">JARVIS-HRZ</div>' +
+    '<div><div class="hrzNombre">JARVIS</div>' +
     '<div class="hrzLinea" id="hrzLinea"><i></i><span>En línea</span></div></div>';
   barra.appendChild(marca);
 
