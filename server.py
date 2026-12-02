@@ -32,6 +32,7 @@ import funciones_voz
 import rotacion_ia
 import web_api
 import hack_api
+import personajes_api
 import intruso_api
 import escalada_api
 import pasos_hack
@@ -2443,6 +2444,16 @@ def voz():
         vel = max(0.8, min(1.25, float(data.get('vel', 1.0))))
     except (TypeError, ValueError):
         tono, vel = 1.0, 1.0
+    voz_p = str(data.get('voz') or '').strip()
+    if voz_p and len(texto) <= 500:
+        import voz_gemini
+        audio_g = voz_gemini.generar(limpiar_texto_para_voz(texto), voz_p,
+                                     request.headers.get('X-Gemini-Key', '').strip() or GEMINI_API_KEY,
+                                     personajes_api.estilo_de_voz(voz_p))
+        if audio_g:
+            resp = Response(audio_g, mimetype='audio/wav')
+            resp.headers['X-Voz-Motor'] = 'eleven'  # el cliente la reproduce sin cambiar tono ni velocidad
+            return resp
     if data.get('premium') and len(texto) <= 300:
         import voz_eleven
         audio_eleven = voz_eleven.generar(limpiar_texto_para_voz(texto), vel, request.headers.get('Authorization', ''))
@@ -2561,6 +2572,7 @@ def _chat_interno():
         g.modo_seguridad = request.headers.get('X-Modo-Seguridad', '') == '1'
         g.narracion = request.headers.get('X-Narracion', '1') != '0'
         g.plataforma = request.headers.get('X-Plataforma', '').strip().lower()
+        g.personaje = request.headers.get('X-Personaje', '').strip().lower()[:20]
         if not data.get('adjuntos'):
             orden_voz = funciones_voz.interpretar(mensaje_usuario, request.headers.get('X-Herramientas-Off', ''))
             if orden_voz:
@@ -2632,12 +2644,14 @@ def _chat_interno():
                             if g.get('plataforma') == 'pc' else '')
         system_prompt = (SYSTEM_PROMPT_BASE + texto_capacidades() + texto_nombre + f' La fecha y hora ACTUAL es: {fecha_hora_str}.'
                          + texto_recuerdos + texto_resumen + texto_archivos + texto_archivos_proy + texto_proyecto
-                         + texto_seguridad + texto_apagadas() + texto_avisos + texto_plataforma)
+                         + texto_seguridad + texto_apagadas() + texto_avisos + texto_plataforma
+                         + personajes_api.texto(g.get('personaje')))
         _i = SYSTEM_PROMPT_BASE.find('Tienes herramientas reales')
         g.system_compacto = ((SYSTEM_PROMPT_BASE[:_i] if _i > 0 else SYSTEM_PROMPT_BASE[:1200]).strip()
                              + ' Usa las herramientas que tengas cuando corresponda; si te falta una, dilo en una frase.'
                              + texto_nombre + f' La fecha y hora ACTUAL es: {fecha_hora_str}.'
-                             + texto_recuerdos[:1500] + texto_resumen + texto_avisos)
+                             + texto_recuerdos[:1500] + texto_resumen + texto_avisos
+                             + personajes_api.texto(g.get('personaje')))
 
         g.pide_celular = pide_celular(mensaje_usuario)
         turnos = list(historial[-UMBRAL_RESUMEN:])  # mensajes posteriores al resumen (maximo 30)
