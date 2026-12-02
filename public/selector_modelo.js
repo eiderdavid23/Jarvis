@@ -14,7 +14,11 @@
     if (txt != null) n.textContent = txt;
     return n;
   }
-  function actual() { return ver(K) || 'auto'; }
+  function actual() {
+    var v = ver(K) || 'auto';
+    if (v === 'local') { poner(K, 'auto'); v = 'auto'; }   /* el modelo local ya no existe */
+    return v;
+  }
   function buscarActual() {
     var a = actual();
     if (a === 'auto') return null;

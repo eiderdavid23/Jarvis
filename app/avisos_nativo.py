@@ -1,5 +1,5 @@
 """Avisos de notificaciones: copia el servicio, la voz y el plugin al proyecto Android.
-Lo llama parches.py al final (cwd = app/, ya existe android/ y ya corrieron manos_nativo y llama_nativo)."""
+Lo llama parches.py al final (cwd = app/, ya existe android/ y ya corrio manos_nativo)."""
 import os
 import shutil
 
