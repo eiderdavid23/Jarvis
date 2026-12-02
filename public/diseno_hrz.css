@@ -1,0 +1,87 @@
+/* Diseno HRZ (D1): tokens, cabecera, barra inferior Voz/Chat/Panel y pantalla Panel. */
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&display=swap');
+@font-face {
+  font-family: 'OrbitronLocal'; font-weight: 400 900; font-display: swap;
+  src: url('/orbitron.woff2') format('woff2');
+}
+:root {
+  --pc: #22d3ee; --pc-rgb: 34, 211, 238;
+  --hrz-card: rgba(13, 22, 38, .72); --hrz-card-border: rgba(64, 156, 200, .18);
+  --hrz-text: #e6f1fb; --hrz-dim: #8ba3ba; --hrz-faint: #5c7186;
+  --hrz-ok: #34d399; --hrz-bad: #ff5d6c;
+  --hrz-hud: 'OrbitronLocal', 'Orbitron', 'Segoe UI', system-ui, sans-serif;
+  --hrz-nav: 58px;
+}
+
+/* --- Tarjetas y titulos de seccion (los usara el Panel) --- */
+.hrzCard {
+  background: var(--hrz-card); border: 1px solid var(--hrz-card-border); border-radius: 16px;
+  padding: 14px 16px; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+}
+.hrzTitulo {
+  font-family: var(--hrz-hud); font-size: 11px; font-weight: 700; letter-spacing: .22em;
+  text-transform: uppercase; color: var(--pc); margin: 0 0 10px;
+}
+
+/* --- Cabecera: marca + En linea + engranaje --- */
+#barra .hrzMarca {
+  position: absolute; left: 110px; right: auto; bottom: auto;
+  top: calc(env(safe-area-inset-top, 0px) + 16px); height: 40px;
+  display: flex; align-items: center; justify-content: flex-start; gap: 9px; pointer-events: none;
+}
+.hrzLogo { display: none; width: 30px; height: 30px; flex-shrink: 0; filter: drop-shadow(0 0 6px rgba(var(--pc-rgb), .55)); }
+.hrzNombre { font-family: var(--hrz-hud); font-weight: 700; font-size: 11px; letter-spacing: .04em; color: var(--pc); line-height: 1.1; }
+.hrzLinea { display: flex; align-items: center; gap: 5px; font-size: 10.5px; color: var(--hrz-dim); margin-top: 2px; }
+.hrzLinea i { width: 6px; height: 6px; border-radius: 50%; background: var(--hrz-ok); box-shadow: 0 0 6px var(--hrz-ok); }
+.hrzLinea.off i { background: var(--hrz-bad); box-shadow: 0 0 6px var(--hrz-bad); }
+body.m-voz .hrzMarca { opacity: 0; }
+/* En el chat la esfera hace de logo; en el Panel se muestra el logo chico */
+body.hrz-panel .hrzLogo { display: block; }
+
+/* --- Barra inferior --- */
+#navHrz {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+  height: calc(var(--hrz-nav) + env(safe-area-inset-bottom, 0px));
+  padding: 6px 14px calc(6px + env(safe-area-inset-bottom, 0px));
+  display: flex; gap: 8px; justify-content: center; align-items: stretch;
+  background: rgba(5, 9, 16, .92); border-top: 1px solid var(--hrz-card-border);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+}
+#navHrz button {
+  flex: 1; max-width: 140px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  background: transparent; border: 1px solid transparent; border-radius: 14px; color: var(--hrz-dim);
+  font-family: var(--hrz-hud); font-size: 10px; letter-spacing: .14em; text-transform: uppercase; padding: 0;
+  transition: background .2s, border-color .2s, color .2s;
+}
+#navHrz button.on { color: var(--pc); background: rgba(var(--pc-rgb), .12); border-color: rgba(var(--pc-rgb), .45); }
+#navHrz svg { width: 20px; height: 20px; }
+body.m-voz #navHrz { display: none; }
+body { padding-bottom: calc(var(--hrz-nav) + env(safe-area-inset-bottom, 0px)); }
+body.m-voz { padding-bottom: 0; }
+#inputArea { margin-bottom: 8px; }
+/* Con el teclado abierto se esconde la barra para no tapar lo que escribes */
+body:has(#texto:focus) #navHrz { display: none; }
+body:has(#texto:focus) { padding-bottom: 0; }
+
+/* --- Pantalla Panel --- */
+#panelHrz {
+  position: fixed; left: 0; right: 0; z-index: 8; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  top: calc(76px + env(safe-area-inset-top, 0px)); bottom: calc(var(--hrz-nav) + env(safe-area-inset-bottom, 0px));
+  padding: 4px 14px 24px; display: none; flex-direction: column; gap: 12px;
+  background: radial-gradient(120% 60% at 50% 0%, #0a1422 0%, #05070d 70%);
+}
+body.hrz-panel #panelHrz { display: flex; }
+.hrzPlan { display: flex; align-items: center; gap: 12px; border-color: rgba(var(--pc-rgb), .4); }
+.hrzPlan b { font-family: var(--hrz-hud); font-size: 13px; letter-spacing: .12em; color: var(--pc); display: block; }
+.hrzPlan span { font-size: 12.5px; color: var(--hrz-dim); }
+.hrzPlan .ins { margin-left: auto; font-family: var(--hrz-hud); font-size: 10px; letter-spacing: .12em; color: #04070d; background: var(--pc); border-radius: 999px; padding: 5px 10px; white-space: nowrap; }
+.hrzPronto { text-align: center; color: var(--hrz-faint); font-size: 12.5px; padding: 18px 8px; }
+
+/* --- Tema claro --- */
+[data-tema="claro"] #navHrz { background: rgba(255, 255, 255, .94); }
+[data-tema="claro"] #panelHrz { background: #f1f7fa; }
+[data-tema="claro"] .hrzCard { background: rgba(255, 255, 255, .85); }
+[data-tema="claro"] .hrzPlan span, [data-tema="claro"] .hrzLinea { color: #4d6b77; }
+
+/* En el Panel la esfera y el estado se esconden (el Panel tapa el chat) */
+body.hrz-panel #orbWrap, body.hrz-panel #estado { opacity: 0; pointer-events: none; }
