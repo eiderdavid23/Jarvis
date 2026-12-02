@@ -3,7 +3,7 @@
 (function () {
   var panel = document.getElementById('panelHrz');
   if (!panel || document.getElementById('hrzReloj')) return;
-  var KC = 'hrzCiudad', KW = 'hrzClima';
+  var KC = 'hrzCiudad', KW = 'hrzClima', KG = 'hrzUbic';
   var DEF = { nombre: 'Curumaní, Colombia', lat: 9.2, lon: -73.54 };
 
   var st = document.createElement('style');
@@ -21,7 +21,9 @@
     '#hrzReloj .rForm.on{display:flex}' +
     '#hrzReloj .rForm input{flex:1;min-width:0;background:rgba(255,255,255,.06);border:1px solid var(--hrz-card-border);border-radius:10px;color:var(--hrz-text);padding:8px 10px;font-size:14px}' +
     '#hrzReloj .rForm button{background:var(--pc);color:#04070d;border:0;border-radius:10px;padding:0 14px;font-family:var(--hrz-hud);font-size:10px;letter-spacing:.1em}' +
-    '#hrzReloj .rMsg{font-size:12px;color:var(--hrz-bad);margin-top:6px;display:none}';
+    '#hrzReloj .rMsg{font-size:12px;color:var(--hrz-bad);margin-top:6px;display:none}' +
+    '#hrzReloj .rForm{flex-wrap:wrap}' +
+    '#hrzReloj .rForm .rGps{flex:1 1 100%;padding:10px 0;background:transparent;color:var(--pc);border:1px solid var(--pc)}';
   document.head.appendChild(st);
 
   var card = document.createElement('div');
@@ -34,7 +36,7 @@
     '<div class="rClima"><span class="rIco">…</span><span class="rTemp">--°</span>' +
     '<button type="button" class="rCiudad"></button></div>' +
     '<div class="rForm"><input type="text" placeholder="Ciudad, por ejemplo Bogotá" autocomplete="off">' +
-    '<button type="button">GUARDAR</button></div><div class="rMsg"></div>';
+    '<button type="button">GUARDAR</button><button type="button" class="rGps">USAR MI UBICACIÓN</button></div><div class="rMsg"></div>';
   panel.insertBefore(card, panel.firstChild);
 
   var $ = function (s) { return card.querySelector(s); };
@@ -108,15 +110,60 @@
         var x = j && j.results && j.results[0];
         if (!x) { msg.textContent = 'No encontré esa ciudad.'; msg.style.display = 'block'; return; }
         ciudad = { nombre: x.name + (x.country ? ', ' + x.country : ''), lat: x.latitude, lon: x.longitude };
-        guardar(KC, ciudad); inp.value = ''; form.classList.remove('on'); clima(true);
+        guardar(KC, ciudad); guardar(KG, 'manual'); inp.value = ''; form.classList.remove('on'); clima(true);
       })
       .catch(function () { msg.textContent = 'Sin conexión para buscarla.'; msg.style.display = 'block'; });
+  });
+
+  /* Ubicacion real: pide permiso, toma la posicion y busca el nombre del lugar.
+     Modos guardados en hrzUbic: 'auto' (por defecto), 'manual' (David eligio una ciudad) y 'no' (nego el permiso). */
+  var buscando = false;
+  function aviso(t) { msg.textContent = t; msg.style.display = t ? 'block' : 'none'; }
+  function nombreLugar(lat, lon) {
+    return fetch('https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=' + lat + '&longitude=' + lon + '&localityLanguage=es')
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        var c = j && (j.city || j.locality || j.principalSubdivision);
+        return c ? c + (j.countryName ? ', ' + j.countryName : '') : '';
+      })
+      .catch(function () { return ''; });
+  }
+  function ubicar(forzar) {
+    if (!forzar && leer(KG, 'auto') !== 'auto') return;
+    if (!navigator.geolocation) { aviso('Este dispositivo no da la ubicación.'); return; }
+    if (buscando) return;
+    buscando = true;
+    navigator.geolocation.getCurrentPosition(function (pos) {
+      buscando = false;
+      var lat = Math.round(pos.coords.latitude * 1000) / 1000;
+      var lon = Math.round(pos.coords.longitude * 1000) / 1000;
+      guardar(KG, 'auto');
+      aviso('');
+      var cerca = ciudad.gps && Math.abs(ciudad.lat - lat) < 0.02 && Math.abs(ciudad.lon - lon) < 0.02;
+      if (!cerca) {
+        ciudad = { nombre: 'Tu ubicación', lat: lat, lon: lon, gps: true };
+        guardar(KC, ciudad);
+        nombreLugar(lat, lon).then(function (n) {
+          if (n && ciudad.gps && ciudad.lat === lat && ciudad.lon === lon) {
+            ciudad.nombre = n; guardar(KC, ciudad); $('.rCiudad').textContent = n;
+          }
+        });
+      }
+      clima(!cerca);
+    }, function (e) {
+      buscando = false;
+      if (e && e.code === 1) { guardar(KG, 'no'); aviso('No tengo permiso de ubicación. Escribe una ciudad o activa el permiso en el celular.'); }
+      else aviso('No pude obtener tu ubicación ahora; uso la ciudad guardada.');
+    }, { enableHighAccuracy: false, timeout: 12000, maximumAge: 300000 });
+  }
+  form.querySelector('.rGps').addEventListener('click', function () {
+    form.classList.remove('on'); aviso(''); guardar(KG, 'auto'); ubicar(true);
   });
 
   var timer = null;
   function activo() { return document.body.classList.contains('hrz-panel'); }
   function revisar() {
-    if (activo() && !timer) { saludo(); tic(); clima(false); timer = setInterval(tic, 1000); }
+    if (activo() && !timer) { saludo(); tic(); clima(false); ubicar(false); timer = setInterval(tic, 1000); }
     else if (!activo() && timer) { clearInterval(timer); timer = null; }
   }
   new MutationObserver(revisar).observe(document.body, { attributes: true, attributeFilter: ['class'] });

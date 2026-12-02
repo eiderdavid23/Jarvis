@@ -19,6 +19,8 @@ permisos = [
     'android.permission.READ_CONTACTS',
     'android.permission.WRITE_SETTINGS',
     'android.permission.ACCESS_NOTIFICATION_POLICY',
+    'android.permission.ACCESS_COARSE_LOCATION',
+    'android.permission.ACCESS_FINE_LOCATION',
 ]
 extra = ''
 for x in permisos:
