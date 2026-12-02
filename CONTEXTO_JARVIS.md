@@ -3,7 +3,7 @@
 > Para la IA que reciba este archivo: este es el contexto del proyecto y las reglas de trabajo de David. Síguelas al pie de la letra. Si algo no está aquí, pregunta; no lo inventes.
 
 Última actualización: 2 dic 2026
-Versión actual: 1.65 (ver CAMBIOS.md)
+Versión actual: 1.66 (ver CAMBIOS.md)
 Ubicación: este archivo vive en la raíz del repo (`~/jarvis/CONTEXTO_JARVIS.md`). No poner llaves ni contraseñas aquí: el repo es público.
 
 ---
@@ -38,6 +38,7 @@ Pedido de David sobre la burbuja y las funciones:
 
 - [ ] Leer notificaciones y responder WhatsApp (pedido el 2 dic 2026; David: si dice «Jarvis, respondele a X que...», responde sin pedir confirmacion):
   - [ ] Parte 1 (v1.64, APK + web): avisos por voz de las notificaciones. `app/nativo/NotifEscucha.java` (NotificationListenerService; guarda las ultimas 40 con su boton «Responder»), `AvisosVoz.java`, `AvisosPlugin.java`, `app/avisos_nativo.py` (lo llama `parches.py`), `public/avisos_notif.js` y `.css`. Requiere APK nueva, «Permitir ajustes restringidos» y «Acceso a notificaciones». Pendiente: probarla en el celular.
+  - [x] Parte 1b (v1.66, APK, pedido el 2 dic 2026): los avisos hablaban con la voz normal del celular; ahora usan la voz de Jarvis del servidor y, si falla, la del celular (`app/nativo/AvisosVoz.java`, usa `BurbujaVoz`). Pendiente: probarla en el celular.
   - [ ] Parte 2: responder desde la notificacion (RemoteInput) y herramientas `leer_notificaciones` y `responder_notificacion` en `server.py`, por voz o chat. Solo funciona mientras la notificacion siga visible.
 - [ ] JarvisPC, app de escritorio + selector PC/Android en la web (pedido el 23 nov 2026, v1.60, web y GitHub Actions): `jarvis_pc_app.py` (ventana tkinter: vincular, Abrir Jarvis, control automatico, carpeta, inicio con el PC), `agente_pc.py` (motor), `.github/workflows/build-pc.yml` (publica en la Release `pc-latest`), `public/boton_app.js` y `.css` (ventanita Android/PC). Pendiente: correr el workflow (Actions > Compilar JarvisPC > Run workflow), bajar el .exe en un Windows real y probar vincular, Abrir Jarvis, permisos y las ordenes de PC. Mac solo Apple Silicon.
 - [x] Burbuja flotante con la esfera de Jarvis (pedido el 21 nov 2026, v1.56, requiere APK nueva): `app/nativo/BurbujaEsfera.java` reemplaza la píldora (64 dp, 420 puntos, sin fondo). Pendiente: probarla en el celular (tamaño, fluidez y que el toque abra el panel).

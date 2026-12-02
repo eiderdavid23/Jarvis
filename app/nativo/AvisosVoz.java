@@ -1,73 +1,67 @@
 package com.david.jarvis;
 
 import android.content.Context;
-import android.media.AudioAttributes;
-import android.os.Build;
-import android.os.Handler;
-import android.os.Looper;
-import android.speech.tts.TextToSpeech;
+import android.content.SharedPreferences;
 
 import java.util.ArrayList;
-import java.util.Locale;
 
-/** Voz de los avisos de notificaciones: un solo TextToSpeech compartido por el servicio y el plugin. */
+/**
+ * Voz de los avisos de notificaciones y de bateria.
+ * Usa la voz de Jarvis (la del servidor, /voz) igual que la burbuja y, si el servidor no responde,
+ * la voz del celular. Un solo hilo de voz compartido: los avisos se dicen uno tras otro.
+ */
 final class AvisosVoz {
+    private static final int MAX_COLA = 5;
+    private static final long MAX_OCUPADO = 120000L;
+
     private static AvisosVoz uno;
-    private TextToSpeech tts;
-    private boolean listo = false;
-    private boolean fallo = false;
+    private final Context cx;
+    private final BurbujaVoz voz;
     private final ArrayList<String> cola = new ArrayList<String>();
+    private boolean ocupado = false;
+    private long desde = 0L;
 
     static synchronized AvisosVoz de(Context cx) {
         if (uno == null) uno = new AvisosVoz(cx.getApplicationContext());
         return uno;
     }
 
-    private AvisosVoz(final Context cx) {
-        // TextToSpeech se crea en el hilo principal para que su aviso de "listo" llegue bien.
-        new Handler(Looper.getMainLooper()).post(new Runnable() {
+    private AvisosVoz(Context cx) {
+        this.cx = cx;
+        this.voz = new BurbujaVoz(cx, new Runnable() {
             @Override
             public void run() {
-                tts = new TextToSpeech(cx, new TextToSpeech.OnInitListener() {
-                    @Override
-                    public void onInit(int estado) {
-                        iniciada(estado == TextToSpeech.SUCCESS);
-                    }
-                });
+                siguiente();
             }
         });
     }
 
-    private synchronized void iniciada(boolean ok) {
-        if (!ok || tts == null) {
-            fallo = true;
-            cola.clear();
-            return;
-        }
-        int r = tts.setLanguage(new Locale("es", "CO"));
-        if (r < 0) r = tts.setLanguage(new Locale("es", "US"));
-        if (r < 0) tts.setLanguage(new Locale("es"));
-        int uso = Build.VERSION.SDK_INT >= 26 ? AudioAttributes.USAGE_ASSISTANT : AudioAttributes.USAGE_MEDIA;
-        tts.setAudioAttributes(new AudioAttributes.Builder()
-                .setUsage(uso)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                .build());
-        listo = true;
-        for (String t : cola) hablar(t);
-        cola.clear();
-    }
-
-    /** Dice el texto en voz alta. Si la voz aun no esta lista, lo guarda (maximo 5) y lo dice al estar lista. */
+    /** Dice el texto en voz alta. Si ya esta diciendo otro aviso, lo deja en cola (maximo 5). */
     synchronized void decir(String texto) {
-        if (texto == null || texto.trim().isEmpty() || fallo) return;
-        if (!listo) {
-            if (cola.size() < 5) cola.add(texto);
+        if (texto == null || texto.trim().isEmpty()) return;
+        if (ocupado && System.currentTimeMillis() - desde > MAX_OCUPADO) ocupado = false;
+        if (ocupado) {
+            if (cola.size() < MAX_COLA) cola.add(texto);
             return;
         }
-        hablar(texto);
+        empezar(texto);
     }
 
-    private void hablar(String texto) {
-        tts.speak(texto, TextToSpeech.QUEUE_ADD, null, "av" + System.nanoTime());
+    private synchronized void siguiente() {
+        ocupado = false;
+        while (!cola.isEmpty()) {
+            String t = cola.remove(0);
+            if (empezar(t)) return;
+        }
+    }
+
+    /** Devuelve true si empezo a hablar (si el texto no tiene nada que leer, lo salta). */
+    private boolean empezar(String texto) {
+        if (!texto.matches("(?s).*[\\p{L}\\p{N}].*")) return false;
+        SharedPreferences p = cx.getSharedPreferences("manos", Context.MODE_PRIVATE);
+        ocupado = true;
+        desde = System.currentTimeMillis();
+        voz.hablar(p.getString("url", ""), p.getString("acceso", ""), texto);
+        return true;
     }
 }
