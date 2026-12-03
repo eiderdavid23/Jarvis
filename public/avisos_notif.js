@@ -127,6 +127,7 @@
           est.trato = c[0];
         }
         Promise.resolve(A.configurar({ trato: est.trato })).catch(function () {});
+        window.dispatchEvent(new CustomEvent('jarvis-trato', { detail: est.trato }));
         pintar();
       });
       chips.appendChild(b);
@@ -143,6 +144,7 @@
         if (!v) { inp.value = est.trato; return; }
         est.trato = v;
         Promise.resolve(A.configurar({ trato: v })).catch(function () {});
+        window.dispatchEvent(new CustomEvent('jarvis-trato', { detail: v }));
       });
       cuerpo.appendChild(inp);
     }

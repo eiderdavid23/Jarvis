@@ -46,6 +46,8 @@
     if (A && A.estado) A.estado().then(function (r) { if (r && r.trato) { trato = r.trato; saludo(); } }).catch(function () {});
   } catch (e) {}
 
+  window.addEventListener('jarvis-trato', function (e) { if (e.detail) { trato = e.detail; saludo(); } });
+
   function leer(k, def) { try { return JSON.parse(localStorage.getItem(k)) || def; } catch (e) { return def; } }
   function guardar(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   var ciudad = leer(KC, DEF);

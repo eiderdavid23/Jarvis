@@ -798,6 +798,38 @@ public class ManosServicio extends AccessibilityService {
 
     // ---- Hardware del celular (sin tocar la pantalla) ---------------------------------
 
+    private static boolean linternaPanel = false;
+
+    /** Botones del Panel > Telefono: usa las mismas funciones que las ordenes de voz. Necesita las Manos activas. */
+    static String[] panelTelefono(String tipo) {
+        ManosServicio s = instancia;
+        if (s == null) return new String[]{"0", "Activa las Manos (accesibilidad) para usar estos botones."};
+        try {
+            if (tipo.equals("linterna")) {
+                linternaPanel = !linternaPanel;
+                String[] r = s.linterna(linternaPanel ? "encender" : "apagar");
+                if (!r[0].equals("1")) linternaPanel = !linternaPanel;
+                return r;
+            }
+            if (tipo.equals("brillo_mas") || tipo.equals("brillo_menos")) {
+                int actual = android.provider.Settings.System.getInt(s.getContentResolver(),
+                        android.provider.Settings.System.SCREEN_BRIGHTNESS, 128);
+                int pct = Math.round(actual * 100f / 255f) + (tipo.equals("brillo_mas") ? 15 : -15);
+                return s.brillo(pct);
+            }
+            if (tipo.equals("volumen_mas") || tipo.equals("volumen_menos")) {
+                JSONObject a = new JSONObject();
+                a.put("modo", tipo.equals("volumen_mas") ? "subir" : "bajar");
+                a.put("pasos", 1);
+                return s.volumen(a);
+            }
+            if (tipo.equals("bloquear")) return s.apagarPantalla();
+        } catch (Exception e) {
+            return new String[]{"0", "fallo: " + e.getMessage()};
+        }
+        return new String[]{"0", "orden desconocida"};
+    }
+
     private static boolean esHardware(String t) {
         return t.equals("linterna") || t.equals("vibrar") || t.equals("bateria") || t.equals("volumen")
                 || t.equals("brillo") || t.equals("no_molestar");

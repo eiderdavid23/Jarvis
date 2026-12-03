@@ -211,6 +211,16 @@ public class ManosPlugin extends Plugin {
         call.resolve(r);
     }
 
+    /** Botones del Panel > Telefono: tipo = linterna, brillo_mas, brillo_menos, volumen_mas, volumen_menos, bloquear. */
+    @PluginMethod
+    public void telefono(PluginCall call) {
+        String[] r = ManosServicio.panelTelefono(call.getString("tipo", ""));
+        JSObject o = new JSObject();
+        o.put("ok", r[0].equals("1"));
+        o.put("texto", r[1]);
+        call.resolve(o);
+    }
+
     @PluginMethod
     public void burbuja(PluginCall call) {
         prefs().edit().putBoolean("burbuja", Boolean.TRUE.equals(call.getBoolean("activa", true))).apply();
