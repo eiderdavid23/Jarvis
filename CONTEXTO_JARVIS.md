@@ -2,8 +2,8 @@
 
 > Para la IA que reciba este archivo: este es el contexto del proyecto y las reglas de trabajo de David. Síguelas al pie de la letra. Si algo no está aquí, pregunta; no lo inventes.
 
-Última actualización: 2 dic 2026
-Versión actual: 1.68 (ver CAMBIOS.md)
+Última actualización: 3 dic 2026
+Versión actual: 1.77 (ver CAMBIOS.md)
 Ubicación: este archivo vive en la raíz del repo (`~/jarvis/CONTEXTO_JARVIS.md`). No poner llaves ni contraseñas aquí: el repo es público.
 
 ---
@@ -35,9 +35,9 @@ Pedido de David sobre la burbuja y las funciones:
   - [x] Pantalla de llamada del modo voz (`public/voz_llamada.css` y `.js`). Pendiente: probarla en el celular.
   - [x] D1 (web): base visual, Orbitron, cabecera y barra inferior Voz/Chat/Panel (`public/diseno_hrz.css` y `.js`).
   - [x] D2 (web): Panel con saludo, reloj y clima (`public/panel_reloj.js`). v1.68: el clima usa la ubicacion real (pide permiso; en la APK requiere APK nueva). Pendiente: probarlo en el celular.
-  - [ ] D3 (web): Personalidad (las 6, todas gratis) con selector de «ojos». David va por esta parte.
-  - [ ] D4 (web/APK): tarjeta Telefono.
-  - [ ] D5 (web): tarjetas Notificaciones y Alarmas y recordatorios.
+  - [x] D3 (web): Personalidad (las 6, todas gratis) con selector de «ojos» (v1.70 y v1.71). Pendiente: probarla en el celular.
+  - [x] D4 (web/APK): tarjeta Telefono (v1.75, requiere APK nueva). Pendiente: probarla en el celular.
+  - [x] D5 (web): tarjetas Notificaciones y Alarmas y recordatorios (v1.76 y v1.77). Pendiente: probarlas en el celular.
   - [ ] N1 (APK): avisos de bateria con notificacion propia y voz (ya estan `app/nativo/BateriaAvisos.java` y `public/avisos_bateria.js`; falta confirmar que esta probado).
   - [ ] N2 (APK): misma mecanica para alarmas, recordatorios y tareas.
   - [ ] D6 (web/APK): Responder WhatsApp.
