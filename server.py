@@ -38,6 +38,7 @@ import escalada_api
 import pasos_hack
 import narrador
 import conectores_api
+import conocimiento_jarvis
 
 app = Flask(__name__, static_folder='public', static_url_path='')
 app.register_blueprint(supa.bp)
@@ -51,6 +52,7 @@ app.register_blueprint(manos_api.bp)
 app.register_blueprint(cancelar_api.bp)
 app.register_blueprint(rotacion_ia.bp)
 app.register_blueprint(conectores_api.bp)
+app.register_blueprint(conocimiento_jarvis.bp)
 
 
 # --- Gemini (API en la nube) ---
@@ -2362,9 +2364,9 @@ def texto_capacidades():
         'lo que esta apagado no lo puedes usar. '
         '(7) Ajustes: llaves propias de IA, elegir entre Gemini y Groq, nivel de pensamiento Bajo, '
         'Medio o Alto, tema claro u oscuro y contador de uso de la API. Aun no tienes: buscar dentro de '
-        'tus chats guardados, tampoco leer llamadas o mensajes del telefono, '
-        'ni enviar mensajes. No puedes crear PDF ni generar imagenes: si te lo piden, '
-        'di que Jarvis ya no hace eso.'
+        'los mensajes de tus chats guardados ni leer el registro de llamadas. No puedes crear PDF ni '
+        'generar imagenes: si te lo piden, di que Jarvis ya no hace eso. El Panel y las funciones mas '
+        'nuevas estan en SOBRE TUS FUNCIONES.'
     )
 
 
@@ -2688,6 +2690,7 @@ def _chat_interno():
         system_prompt = (SYSTEM_PROMPT_BASE + texto_capacidades() + texto_nombre + f' La fecha y hora ACTUAL es: {fecha_hora_str}.'
                          + texto_recuerdos + texto_resumen + texto_archivos + texto_archivos_proy + texto_proyecto
                          + texto_seguridad + texto_apagadas() + texto_avisos + texto_plataforma
+                         + conocimiento_jarvis.texto_prompt(mensaje_usuario)
                          + personajes_api.texto(g.get('personaje')))
         _i = SYSTEM_PROMPT_BASE.find('Tienes herramientas reales')
         g.system_compacto = ((SYSTEM_PROMPT_BASE[:_i] if _i > 0 else SYSTEM_PROMPT_BASE[:1200]).strip()

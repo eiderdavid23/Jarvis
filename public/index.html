@@ -812,29 +812,44 @@
       <div class="vistaAjuste" id="tabAcerca">
         <h3>Acerca de JARVIS</h3>
         <div class="card">
-          <p style="margin:0; opacity:.85;">Asistente personal con IA, creado por David.</p>
-          <p style="margin:10px 0 0;">Chats con memoria por usuario, voz propia, adjuntos (fotos, PDF, ZIP), recordatorios, proyectos y busqueda en la web, con rotacion automatica entre Gemini, Groq, Mistral y OpenRouter cuando una se agota.</p>
+          <p style="margin:0; opacity:.85;">Asistente personal con IA, creado por David, desarrollador independiente.</p>
+          <p style="margin:10px 0 0;">Chats con memoria por usuario, voz, adjuntos, recordatorios, proyectos, busqueda en la web y control opcional de tu celular, TV y PC. Usa modelos de IA de terceros (Gemini, Groq, Mistral y OpenRouter) con la llave que tu pongas.</p>
         </div>
         <div class="card">
           <strong>Que sabe hacer</strong>
           <ul style="margin:8px 0 0; padding-left:18px; font-size:13px; line-height:1.7; opacity:.9;">
-            <li>Buscar en la web y leer paginas para responder con datos actuales</li>
-            <li>Recordar datos permanentes por tema y resumir chats largos</li>
-            <li>Ver fotos y leer PDF o ZIP que adjuntes</li>
-            <li>Crear, listar y borrar recordatorios, y avisarte a su hora</li>
-            <li>Abrir sitios web</li>
+            <li>Chat con memoria, proyectos, adjuntos y busqueda en la web</li>
+            <li>Voz, modo llamada y la palabra «Jarvis» con la burbuja flotante</li>
+            <li>Panel con reloj, clima, personalidad, telefono, alarmas y notificaciones</li>
+            <li>Manos: usar tu celular (apps, volumen, brillo, llamadas y WhatsApp con el celular desbloqueado)</li>
+            <li>Avisar y responder notificaciones, tareas automaticas y recordatorios</li>
+            <li>Controlar una TV Android y un PC, Minecraft y correo de Google</li>
           </ul>
         </div>
         <div class="card">
-          <strong>En desarrollo</strong>
-          <ul style="margin:8px 0 0; padding-left:18px; font-size:13px; line-height:1.7; opacity:.9;">
-            <li>Archivos compartidos por todos los chats de un proyecto</li>
-            <li>Buscar dentro de tus chats guardados</li>
-            <li>Instrucciones personalizadas e idioma</li>
-          </ul>
+          <strong>Ultimas novedades</strong>
+          <ul id="acercaNovedades" style="margin:8px 0 0; padding-left:18px; font-size:13px; line-height:1.7; opacity:.9;"><li>Cargando…</li></ul>
         </div>
         <div class="card">
-          <p style="margin:0; font-size:12px; opacity:.6;">Version 1.18 &middot; <a href="https://github.com/eiderdavid23/Jarvis" target="_blank" rel="noopener" style="color:#00e5ff;">Repositorio en GitHub</a></p>
+          <details>
+            <summary><strong>Privacidad y tus datos</strong></summary>
+            <p style="margin:8px 0 0; font-size:12.5px; line-height:1.6; opacity:.9;">Tu cuenta, tus chats y tus recuerdos se guardan en Supabase, ligados a tu usuario; tus llaves de IA se guardan cifradas. Lo que escribes y los archivos que adjuntas se envian al proveedor de IA que elijas (Google, Groq, Mistral u OpenRouter) para generar la respuesta, y se rigen por sus condiciones. Si le pides leer o responder notificaciones o usar la pantalla de tu celular, ese contenido pasa por el servidor de Jarvis y por el proveedor de IA: ten en cuenta la privacidad de las personas con quienes hablas. Puedes borrar chats y recuerdos desde la app; para borrar tu cuenta y tus datos, pidelo al creador de la app.</p>
+          </details>
+        </div>
+        <div class="card">
+          <details>
+            <summary><strong>Permisos y uso responsable</strong></summary>
+            <p style="margin:8px 0 0; font-size:12.5px; line-height:1.6; opacity:.9;">La app de Android pide permisos opcionales (accesibilidad, notificaciones, microfono, ubicacion y ejecutarse sin limite de bateria) que puedes revocar cuando quieras en los ajustes de Android. Jarvis no puede ni intenta saltarse un PIN, patron o huella. Las Manos y el control de TV y PC actuan solo en tus dispositivos y con tu cuenta; eres responsable de lo que le pidas hacer. Las herramientas de seguridad informatica son solo para sistemas propios o con autorizacion expresa de su dueño: usarlas sin permiso puede ser un delito. Jarvis no esta pensado para menores de edad.</p>
+          </details>
+        </div>
+        <div class="card">
+          <details>
+            <summary><strong>IA, marcas y garantia</strong></summary>
+            <p style="margin:8px 0 0; font-size:12.5px; line-height:1.6; opacity:.9;">La IA puede equivocarse o inventar datos y no sustituye el consejo medico, legal, financiero ni profesional: verifica lo importante. Jarvis es un proyecto independiente. Su nombre y sus personalidades se inspiran en personajes de ficcion como homenaje y no tienen relacion, patrocinio ni respaldo de sus titulares. WhatsApp, Google, Gemini, Gmail, Groq, Mistral, OpenRouter, Supabase, Vercel, Cloudflare, Minecraft y los demas nombres citados son marcas de sus respectivos dueños; Jarvis no esta afiliado a ellos. Incluye software de codigo abierto con sus propias licencias (ver el repositorio). Se ofrece «tal cual», sin garantia de que funcione sin interrupciones ni errores, y el creador no responde por daños derivados de su uso en la medida que la ley lo permita.</p>
+          </details>
+        </div>
+        <div class="card">
+          <p style="margin:0; font-size:12px; opacity:.6;">Version <span id="acercaVersion">…</span> &middot; <a href="https://github.com/eiderdavid23/Jarvis" target="_blank" rel="noopener" style="color:#00e5ff;">Repositorio en GitHub</a></p>
         </div>
       </div>
 
@@ -2311,6 +2326,7 @@ pintarTema();
 <script src="/panel_comun.js"></script>
 <script src="/panel_alarmas.js"></script>
 <script src="/panel_notificaciones.js"></script>
+<script src="/acerca.js"></script>
 <script src="/avisos_bateria.js"></script>
 <script src="/modulos.js"></script>
 <script src="/sidebar_orden.js"></script>

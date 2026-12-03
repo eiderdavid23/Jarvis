@@ -3,7 +3,7 @@
 > Para la IA que reciba este archivo: este es el contexto del proyecto y las reglas de trabajo de David. Síguelas al pie de la letra. Si algo no está aquí, pregunta; no lo inventes.
 
 Última actualización: 3 dic 2026
-Versión actual: 1.80 (ver CAMBIOS.md)
+Versión actual: 1.81 (ver CAMBIOS.md)
 Ubicación: este archivo vive en la raíz del repo (`~/jarvis/CONTEXTO_JARVIS.md`). No poner llaves ni contraseñas aquí: el repo es público.
 
 ---
@@ -23,6 +23,7 @@ David trabaja **desde un celular Android con Termux** (bash, Python, Node.js) y 
 9. **Si algo se corrigió en `.env` y sigue fallando igual**: sospechar primero que el servidor no se reinició (Flask lee el `.env` solo al arrancar).
 10. **Cambios grandes en un archivo**: se escribe como archivo nuevo (ej. `public/nuevo.html`) por partes con `cat >>`, con el conteo acumulado de `wc -l` en cada parte. Solo cuando coincide se reemplaza el original, guardando antes una copia fuera del repo (`cp public/index.html ~/index_anterior.html`).
 11. **Llaves y secretos**: nunca se piden ni se aceptan en el chat. Si hace falta una llave nueva, se indica dónde crearla y que va solo en `.env` y en Vercel. Si David pega una por error, se le pide rotarla de inmediato.
+12. **Cada funcion nueva o quitada**: actualizar `funciones_jarvis.md` (lo que Jarvis sabe de si mismo) y poner la entrada en `CAMBIOS.md` con el formato `- vX.Y (fecha): texto` (de ahi salen las novedades que Jarvis cuenta y el «Acerca de»).
 
 ---
 
@@ -31,6 +32,7 @@ David trabaja **desde un celular Android con Termux** (bash, Python, Node.js) y 
 
 Pedido de David sobre la burbuja y las funciones:
 
+- [x] Jarvis conoce sus funciones y novedades + «Acerca de» con aviso legal (pedido el 2 dic 2026, v1.81, servidor y web): `conocimiento_jarvis.py`, `funciones_jarvis.md`, `public/acerca.js`. Pendiente: probar en el chat «¿que puedes hacer?» y «¿que hay de nuevo?», y que /acerca/info funcione en Vercel (si CAMBIOS.md no llega al despliegue, las novedades salen vacias). Aviso legal: pedir a un abogado que lo revise y agregar un correo de contacto.
 - [ ] Sesion que nunca caduca y WhatsApp con el celular bloqueado (pedido el 2 dic 2026):
   - [x] Parte 1 (v1.79, APK): la burbuja renueva sola la sesion (`TareasAuto.accesoFresco`). Requiere APK nueva. Pendiente: probarla tras un rato largo. Si algun dia vuelve a caducar, revisar en Supabase > Authentication > Sessions que no haya limite de tiempo ni de inactividad (en el plan gratis no lo hay).
   - [x] Parte 2 (v1.80, servidor y APK; pendiente probarla con una tarea y el celular bloqueado): «Celular Principal» aparece desconectado con la pantalla bloqueada (Doze). Plan: el servidor espera a que el celular reconecte, la alarma de la tarea despierta las Manos antes de llamar a /chat y el aviso dice «celular dormido». LIMITE REAL: David tiene PIN y huella; con el celular bloqueado las Manos NO pueden tocar WhatsApp (Android no deja desbloquear por codigo). Solo funciona responder desde la notificacion (v1.78) o, a futuro, WhatsApp Business API de Meta (sale de un numero de empresa, no de su WhatsApp).
