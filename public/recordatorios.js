@@ -87,6 +87,7 @@
     return f;
   }
   function pintar() {
+    try { window.dispatchEvent(new Event('jarvis-recordatorios')); } catch (e) {}
     if (!contLista) return;
     contLista.textContent = '';
     var pend = lista.filter(function (x) { return !x.avisado; });
@@ -159,6 +160,10 @@
   }
   setInterval(tick, 20000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) tick(); });
-  window.jarvisRecordatorios = { recargar: cargar };
+  window.jarvisRecordatorios = {
+    recargar: cargar,
+    abrir: function () { abrir(); cargar(); },
+    pendientes: function () { return lista.filter(function (x) { return !x.avisado; }).sort(porFecha); }
+  };
   setTimeout(tick, 1500);
 })();
