@@ -180,6 +180,7 @@ public class TareasAuto extends BroadcastReceiver {
         if (mensaje.isEmpty()) {
             return;
         }
+        ManosServicio.prepararParaTarea();
         String cuerpo = new JSONObject().put("mensaje", mensaje).put("zona_horaria", TimeZone.getDefault().getID()).toString();
         boolean ok = false;
         String texto;
@@ -235,6 +236,12 @@ public class TareasAuto extends BroadcastReceiver {
         } catch (Exception e) {
             return "";
         }
+    }
+
+    /** Acceso vigente: renueva con el refresh token si esta por caducar; si no se puede, usa el guardado. */
+    static String accesoFresco(SharedPreferences p, String base) {
+        String a = sesionValida(p, base);
+        return a.isEmpty() ? p.getString("acceso", "") : a;
     }
 
     private static long expira(String jwt) {

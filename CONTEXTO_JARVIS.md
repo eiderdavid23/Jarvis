@@ -3,7 +3,7 @@
 > Para la IA que reciba este archivo: este es el contexto del proyecto y las reglas de trabajo de David. Síguelas al pie de la letra. Si algo no está aquí, pregunta; no lo inventes.
 
 Última actualización: 3 dic 2026
-Versión actual: 1.78 (ver CAMBIOS.md)
+Versión actual: 1.80 (ver CAMBIOS.md)
 Ubicación: este archivo vive en la raíz del repo (`~/jarvis/CONTEXTO_JARVIS.md`). No poner llaves ni contraseñas aquí: el repo es público.
 
 ---
@@ -31,6 +31,9 @@ David trabaja **desde un celular Android con Termux** (bash, Python, Node.js) y 
 
 Pedido de David sobre la burbuja y las funciones:
 
+- [ ] Sesion que nunca caduca y WhatsApp con el celular bloqueado (pedido el 2 dic 2026):
+  - [x] Parte 1 (v1.79, APK): la burbuja renueva sola la sesion (`TareasAuto.accesoFresco`). Requiere APK nueva. Pendiente: probarla tras un rato largo. Si algun dia vuelve a caducar, revisar en Supabase > Authentication > Sessions que no haya limite de tiempo ni de inactividad (en el plan gratis no lo hay).
+  - [x] Parte 2 (v1.80, servidor y APK; pendiente probarla con una tarea y el celular bloqueado): «Celular Principal» aparece desconectado con la pantalla bloqueada (Doze). Plan: el servidor espera a que el celular reconecte, la alarma de la tarea despierta las Manos antes de llamar a /chat y el aviso dice «celular dormido». LIMITE REAL: David tiene PIN y huella; con el celular bloqueado las Manos NO pueden tocar WhatsApp (Android no deja desbloquear por codigo). Solo funciona responder desde la notificacion (v1.78) o, a futuro, WhatsApp Business API de Meta (sale de un numero de empresa, no de su WhatsApp).
 - [ ] Rediseño estilo HRZ + Panel + avisos con voz (pedido el 2 dic 2026; plan en `PLAN_REDISENO_JARVIS.md`, subirlo al repo):
   - [x] Pantalla de llamada del modo voz (`public/voz_llamada.css` y `.js`). Pendiente: probarla en el celular.
   - [x] D1 (web): base visual, Orbitron, cabecera y barra inferior Voz/Chat/Panel (`public/diseno_hrz.css` y `.js`).

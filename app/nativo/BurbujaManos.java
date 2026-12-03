@@ -629,7 +629,7 @@ class BurbujaManos {
                     k.setConnectTimeout(8000);
                     k.setReadTimeout(8000);
                     k.setDoOutput(true);
-                    k.setRequestProperty("Authorization", "Bearer " + acceso);
+                    k.setRequestProperty("Authorization", "Bearer " + TareasAuto.accesoFresco(prefs, base));
                     k.getOutputStream().close();
                     k.getResponseCode();
                 } finally {
@@ -671,7 +671,7 @@ class BurbujaManos {
         final JSONArray[] ordenes = new JSONArray[1];
         try {
             String base = prefs.getString("url", "");
-            String acceso = prefs.getString("acceso", "");
+            String acceso = TareasAuto.accesoFresco(prefs, base);
             JSONObject b = new JSONObject();
             b.put("mensaje", mensaje);
             b.put("zona_horaria", TimeZone.getDefault().getID());

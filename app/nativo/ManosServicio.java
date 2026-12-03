@@ -53,6 +53,8 @@ public class ManosServicio extends AccessibilityService {
     static volatile ManosServicio instancia;
     /** true mientras la pantalla de Jarvis esta delante (lo avisa ManosPlugin). */
     static volatile boolean jarvisAdelante = false;
+    /** Hora de la ultima vez que el celular pregunto por ordenes (sirve para saber si esta despierto). */
+    static volatile long ultimoSondeo = 0;
     volatile BurbujaManos burbuja;
     private static final int MAX_NODOS = 110;
     private volatile long ultimaOrden = 0;
@@ -311,6 +313,28 @@ public class ManosServicio extends AccessibilityService {
         return performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN) ? ok("Pantalla apagada.") : err("No pude apagar la pantalla.");
     }
 
+    /** Antes de una tarea con el celular bloqueado: despierta la CPU y la cola y espera (max 20 s) a que
+     *  el servidor lo vea conectado. Una conexion colgada por el Doze se descarta y se abre otra. */
+    static void prepararParaTarea() {
+        try {
+            ManosServicio s = instancia;
+            if (s == null) {
+                return;
+            }
+            s.tomarCpu();
+            long ahora = System.currentTimeMillis();
+            if (ahora - ultimoSondeo <= 8000) {
+                return;
+            }
+            s.arrancar();
+            long fin = ahora + 20000;
+            while (ultimoSondeo < ahora && System.currentTimeMillis() < fin) {
+                Thread.sleep(300);
+            }
+        } catch (Exception ignorada) {
+        }
+    }
+
     /** Lanza (o relanza) el hilo que pregunta por ordenes. El hilo anterior se detiene solo. */
     void arrancar() {
         final int mia = ++generacion;
@@ -344,6 +368,7 @@ public class ManosServicio extends AccessibilityService {
             }
             try {
                 JSONObject r = http("GET", base + "/manos/d/cola", token, null);
+                ultimoSondeo = System.currentTimeMillis();
                 JSONObject orden = r.optJSONObject("orden");
                 if (orden != null) {
                     atender(base, token, orden);

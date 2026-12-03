@@ -13,6 +13,8 @@ bp = Blueprint('manos', __name__)
 REP = {'Prefer': 'return=representation'}
 UUID = re.compile(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$', re.I)
 EN_LINEA_SEG = 15
+ESPERA_DORMIDO_SEG = 20      # cuanto espera a un celular que se acaba de dormir
+VISTO_RECIENTE_SEG = 6 * 3600
 MAX_PANTALLA = 1500000   # caracteres base64 de una captura
 ESTADOS_FINALES = ('hecha', 'error', 'rechazada', 'vencida')
 TIPOS_CLIC = ('clic', 'doble_clic', 'clic_derecho', 'mover')
@@ -365,15 +367,49 @@ def _en_linea(fila):
         return False
 
 
-def _elegir(nombre=None, plataforma=None):
-    filas = supa._rest('GET', 'manos_dispositivos',
-                       {'select': 'id,nombre,plataforma,visto,ancho,alto', 'order': 'visto.desc', 'limit': '10'}) or []
+def _listar():
+    return supa._rest('GET', 'manos_dispositivos',
+                      {'select': 'id,nombre,plataforma,visto,ancho,alto', 'order': 'visto.desc', 'limit': '10'}) or []
+
+
+def _filtrar(filas, nombre, plataforma):
     vivos = [f for f in filas if _en_linea(f)]
     if plataforma:
         vivos = [f for f in vivos if f.get('plataforma') == plataforma]
     if nombre:
         n = nombre.strip().lower()
         vivos = [f for f in vivos if n in f['nombre'].lower()]
+    return vivos
+
+
+def _segundos_desde(fila):
+    try:
+        v = datetime.fromisoformat(str(fila['visto']).replace('Z', '+00:00'))
+        return (datetime.now(timezone.utc) - v).total_seconds()
+    except Exception:
+        return None
+
+
+def _elegir(nombre=None, plataforma=None):
+    filas = _listar()
+    vivos = _filtrar(filas, nombre, plataforma)
+    if not vivos and plataforma == 'android':
+        # celular dormido o bloqueado (Doze): se le da un tiempo para reconectar antes de rendirse
+        cel = [f for f in filas if f.get('plataforma') == 'android'
+               and (not nombre or nombre.strip().lower() in f['nombre'].lower())]
+        vistos = [s for s in (_segundos_desde(f) for f in cel) if s is not None]
+        if vistos and min(vistos) <= VISTO_RECIENTE_SEG:
+            fin = time.time() + ESPERA_DORMIDO_SEG
+            while not vivos and time.time() < fin:
+                time.sleep(1)
+                filas = _listar()
+                vivos = _filtrar(filas, nombre, plataforma)
+            if not vivos:
+                mins = int(min(vistos) // 60)
+                hace = ('hace %d minutos' % mins) if mins else 'hace un momento'
+                return None, ('El celular' + (f' "{nombre}"' if nombre else '') + ' esta dormido, bloqueado o sin '
+                              'internet (ultima conexion ' + hace + '). Dile al usuario, como Jarvis y llamandolo '
+                              'senor, que desbloquee el celular o abra Jarvis y que repita la orden. No insistas.')
     if not vivos and plataforma == 'tv':
         return None, ('No hay ninguna TV conectada' + (f' llamada "{nombre}"' if nombre else '') +
                       '. El usuario debe vincular su TV en el panel Herramientas y tener la app de Jarvis abierta en un celular con el mismo WiFi que la TV.')
