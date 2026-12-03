@@ -11,13 +11,23 @@ import android.service.notification.StatusBarNotification;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Set;
 
 /**
  * Lee las notificaciones del celular y las anuncia con la voz de Jarvis.
  * Necesita que David active «Acceso a notificaciones» para Jarvis (Ajustes de Android).
  * Guarda las ultimas en memoria (con su boton «Responder», si lo traen) para la Parte 2.
+ *
+ * v1.73: no repite avisos.
+ *  - Cada mensaje se recuerda por conversacion, quien, texto y hora REAL del mensaje, y se guarda
+ *    en el disco (sobrevive a que Android cierre la app y a que Jarvis se abra de nuevo).
+ *  - En un grupo, como maximo un aviso cada 90 s; los mensajes de en medio se cuentan y se dicen
+ *    juntos («tiene 5 mensajes nuevos en el grupo X»).
  */
 public class NotifEscucha extends NotificationListenerService {
 
@@ -25,6 +35,10 @@ public class NotifEscucha extends NotificationListenerService {
     static volatile NotifEscucha instancia;
     static final Set<String> POR_DEFECTO = new HashSet<String>(Arrays.asList("com.whatsapp", "com.whatsapp.w4b"));
     private static final int MAX = 40;
+
+    private static final long VIDA = 24L * 3600000L;   // cuanto se recuerda un mensaje ya dicho
+    private static final int MAX_VISTAS = 300;
+    private static final long ESPERA_GRUPO = 90000L;   // minimo entre dos avisos del mismo grupo
 
     /** Una notificacion recibida. */
     static final class Item {
@@ -35,31 +49,83 @@ public class NotifEscucha extends NotificationListenerService {
 
     static final ArrayList<Item> ultimas = new ArrayList<Item>();
 
-    /** Avisos ya dichos (para no repetir cuando la app vuelve a publicar la misma notificacion). */
-    private static final java.util.LinkedHashMap<String, Long> vistas =
-            new java.util.LinkedHashMap<String, Long>() {
+    /** Mensajes ya dichos (huella -> cuando). Se guarda en el disco para no repetir tras reiniciar la app. */
+    private static final LinkedHashMap<String, Long> vistas = new LinkedHashMap<String, Long>();
+    private static boolean cargadas = false;
+
+    /** Mismo remitente y texto hace muy poco (WhatsApp a veces publica dos notificaciones iguales). */
+    private static final LinkedHashMap<String, Long> recientes =
+            new LinkedHashMap<String, Long>() {
                 @Override
-                protected boolean removeEldestEntry(java.util.Map.Entry<String, Long> e) {
-                    return size() > 150;
+                protected boolean removeEldestEntry(Map.Entry<String, Long> e) {
+                    return size() > 60;
                 }
             };
 
-    /** true si este aviso ya se dijo: misma notificacion y mismo mensaje y hora, o repetida hace poco. */
-    private static synchronized boolean repetida(String exacta, String claveKey, String clave, long ahora) {
-        String e1 = "e|" + exacta;
-        String e2 = "k|" + claveKey;
-        String e3 = "c|" + clave;
-        boolean rep = vistas.containsKey(e1);
-        Long b = vistas.get(e2);
-        if (b != null && ahora - b < 120000L) rep = true;
-        Long c = vistas.get(e3);
-        if (c != null && ahora - c < 20000L) rep = true;
-        if (!rep) {
-            vistas.put(e1, ahora);
-            vistas.put(e2, ahora);
-            vistas.put(e3, ahora);
+    /** Por grupo: [ultimo aviso dicho, mensajes callados desde entonces]. */
+    private static final HashMap<String, long[]> grupos = new HashMap<String, long[]>();
+
+    private static String huella(String s) {
+        return Integer.toHexString(s.hashCode()) + "." + s.length();
+    }
+
+    private static void cargar(SharedPreferences p) {
+        if (cargadas) return;
+        cargadas = true;
+        String s = p.getString("vistas", "");
+        long ahora = System.currentTimeMillis();
+        for (String linea : s.split("\n")) {
+            int i = linea.lastIndexOf('\t');
+            if (i <= 0) continue;
+            try {
+                long t = Long.parseLong(linea.substring(i + 1).trim());
+                if (ahora - t < VIDA) vistas.put(linea.substring(0, i), t);
+            } catch (NumberFormatException ignorada) {
+            }
         }
-        return rep;
+    }
+
+    private static void guardar(SharedPreferences p) {
+        StringBuilder b = new StringBuilder();
+        for (Map.Entry<String, Long> e : vistas.entrySet()) {
+            b.append(e.getKey()).append('\t').append(e.getValue()).append('\n');
+        }
+        p.edit().putString("vistas", b.toString()).apply();
+    }
+
+    /** true si este mensaje ya se dijo (id = huella del mensaje), o si el mismo texto del mismo remitente acaba de decirse. */
+    private static synchronized boolean repetida(SharedPreferences p, String id, String contenido, long ahora) {
+        cargar(p);
+        Long t = vistas.get(id);
+        if (t != null && ahora - t < VIDA) return true;
+        Long c = recientes.get(contenido);
+        if (c != null && ahora - c < 20000L) return true;
+        vistas.put(id, ahora);
+        recientes.put(contenido, ahora);
+        while (vistas.size() > MAX_VISTAS) {
+            Iterator<String> it = vistas.keySet().iterator();
+            it.next();
+            it.remove();
+        }
+        guardar(p);
+        return false;
+    }
+
+    /** -1 si este grupo ya avisó hace poco (queda callado y se cuenta); si no, cuantos mensajes se callaron antes. */
+    private static synchronized int turnoGrupo(String clave, long ahora) {
+        long[] g = grupos.get(clave);
+        if (g == null) {
+            g = new long[]{0L, 0L};
+            grupos.put(clave, g);
+        }
+        if (g[0] != 0L && ahora - g[0] < ESPERA_GRUPO) {
+            g[1]++;
+            return -1;
+        }
+        int pendientes = (int) g[1];
+        g[0] = ahora;
+        g[1] = 0L;
+        return pendientes;
     }
 
     @Override
@@ -117,11 +183,15 @@ public class NotifEscucha extends NotificationListenerService {
         String texto = txt(ex.getCharSequence(Notification.EXTRA_TEXT));
         String quien = titulo;
         String grupo = "";
+        long horaMsg = n.when;
+        boolean esGrupo = ex.getBoolean("android.isGroupConversation", false);
         Parcelable[] ms = ex.getParcelableArray(Notification.EXTRA_MESSAGES);
         if (ms != null && ms.length > 0 && ms[ms.length - 1] instanceof Bundle) {
             Bundle u = (Bundle) ms[ms.length - 1];
             String t = txt(u.getCharSequence("text"));
             if (!t.isEmpty()) texto = t;
+            long tm = u.getLong("time", 0L);
+            if (tm > 0L) horaMsg = tm; // hora real del mensaje: no cambia cuando WhatsApp republica la notificacion
             String s = txt(u.getCharSequence("sender"));
             // En un grupo el titulo es el grupo y el remitente viene aparte.
             if (!s.isEmpty() && !s.equalsIgnoreCase(titulo)) {
@@ -131,13 +201,14 @@ public class NotifEscucha extends NotificationListenerService {
         }
         quien = quien.replaceAll("\\s*\\(\\d+[^)]*\\)\\s*$", "").trim();
         grupo = grupo.replaceAll("\\s*\\(\\d+[^)]*\\)\\s*$", "").trim();
+        titulo = titulo.replaceAll("\\s*\\(\\d+[^)]*\\)\\s*$", "").trim();
         if (quien.isEmpty() && texto.isEmpty()) return;
         if (texto.matches("(?is)^\\d+ (mensajes?|messages?)\\b.*")) return; // «3 mensajes nuevos»
 
         long ahora = System.currentTimeMillis();
-        String clave = pk + "|" + quien + "|" + texto;
-        String llave = sbn.getKey() + "|" + texto;
-        if (repetida(llave + "|" + n.when, llave, clave, ahora)) return;
+        String id = huella(pk + "|" + titulo + "|" + quien + "|" + texto + "|" + horaMsg);
+        String contenido = pk + "|" + quien + "|" + texto;
+        if (repetida(p, id, contenido, ahora)) return;
 
         Item it = new Item();
         it.clave = sbn.getKey();
@@ -157,8 +228,26 @@ public class NotifEscucha extends NotificationListenerService {
         }
 
         if (!p.getBoolean("voz", true)) return;
-        AvisosVoz.de(this).decir(frase(p.getString("trato", "Señor"), p.getString("modo", "quien"),
+
+        String trato = p.getString("trato", "Señor");
+        String nombreGrupo = !grupo.isEmpty() ? grupo : (esGrupo ? titulo : "");
+        if (!nombreGrupo.isEmpty() && !p.getBoolean("grupos", true)) return; // grupos apagados en Ajustes
+        if (!nombreGrupo.isEmpty()) {
+            int callados = turnoGrupo(pk + "|" + nombreGrupo, ahora);
+            if (callados < 0) return; // este grupo ya avisó hace poco
+            if (callados > 0) {
+                AvisosVoz.de(this).decir(fraseGrupo(trato, nombreGrupo, callados + 1));
+                return;
+            }
+        }
+        AvisosVoz.de(this).decir(frase(trato, p.getString("modo", "quien"),
                 it.app, it.quien, it.grupo, it.texto));
+    }
+
+    /** «Señor, tiene 5 mensajes nuevos en el grupo X.» (varios mensajes del mismo grupo juntos). */
+    static String fraseGrupo(String trato, String grupo, int cuantos) {
+        String t = (trato == null || trato.trim().isEmpty()) ? "Señor" : trato.trim();
+        return t + ", tiene " + cuantos + " mensajes nuevos en el grupo " + grupo + ".";
     }
 
     /** Arma la frase que dice Jarvis, segun el modo elegido (solo / quien / completo). */

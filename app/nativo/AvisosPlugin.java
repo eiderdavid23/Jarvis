@@ -49,6 +49,7 @@ public class AvisosPlugin extends Plugin {
         r.put("acceso", tieneAcceso());
         r.put("conectado", NotifEscucha.instancia != null);
         r.put("voz", p.getBoolean("voz", true));
+        r.put("grupos", p.getBoolean("grupos", true));
         r.put("modo", p.getString("modo", "quien"));
         r.put("trato", p.getString("trato", "Señor"));
         call.resolve(r);
@@ -59,6 +60,7 @@ public class AvisosPlugin extends Plugin {
     public void configurar(PluginCall call) {
         SharedPreferences.Editor e = prefs().edit();
         if (call.hasOption("voz")) e.putBoolean("voz", Boolean.TRUE.equals(call.getBoolean("voz", true)));
+        if (call.hasOption("grupos")) e.putBoolean("grupos", Boolean.TRUE.equals(call.getBoolean("grupos", true)));
         String modo = call.getString("modo", "");
         if ("solo".equals(modo) || "quien".equals(modo) || "completo".equals(modo)) e.putString("modo", modo);
         String trato = call.getString("trato", "");

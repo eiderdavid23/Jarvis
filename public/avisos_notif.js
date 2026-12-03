@@ -8,7 +8,7 @@
   var MN = (cap.Plugins || {}).Manos || (cap.registerPlugin && cap.registerPlugin('Manos'));
   if (!A) return;
 
-  var est = { acceso: false, voz: true, modo: 'quien', trato: 'Señor' };
+  var est = { acceso: false, voz: true, grupos: true, modo: 'quien', trato: 'Señor' };
   var apps = [];
   var filtro = '';
   var fondo = null, cuerpo = null, guardaT = null;
@@ -87,6 +87,17 @@
       Promise.resolve(A.configurar({ voz: v })).catch(function () {});
     }));
     cuerpo.appendChild(fila);
+
+    var filaG = el('div', 'avFila');
+    var txG = el('div');
+    txG.appendChild(el('div', 'avT', 'Avisar de grupos'));
+    txG.appendChild(el('div', 'avS', 'Apagado: no dice los mensajes de grupos'));
+    filaG.appendChild(txG);
+    filaG.appendChild(interruptor(est.grupos, function (v) {
+      est.grupos = v;
+      Promise.resolve(A.configurar({ grupos: v })).catch(function () {});
+    }));
+    cuerpo.appendChild(filaG);
 
     cuerpo.appendChild(el('div', 'avSec', 'Cómo te avisa'));
     [['solo', 'Solo avisar'], ['quien', 'Quién la envía'], ['completo', 'Mensaje completo']].forEach(function (m) {
@@ -191,7 +202,7 @@
 
   function cargar() {
     Promise.resolve(A.estado()).then(function (e) {
-      if (e) est = { acceso: !!e.acceso, voz: e.voz !== false, modo: e.modo || 'quien', trato: e.trato || 'Señor' };
+      if (e) est = { acceso: !!e.acceso, voz: e.voz !== false, grupos: e.grupos !== false, modo: e.modo || 'quien', trato: e.trato || 'Señor' };
       pintar();
     }).catch(pintar);
     Promise.resolve(A.apps()).then(function (r) {
