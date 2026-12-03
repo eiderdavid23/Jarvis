@@ -35,8 +35,32 @@ public class NotifEscucha extends NotificationListenerService {
 
     static final ArrayList<Item> ultimas = new ArrayList<Item>();
 
-    private String antes = "";
-    private long antesHora = 0;
+    /** Avisos ya dichos (para no repetir cuando la app vuelve a publicar la misma notificacion). */
+    private static final java.util.LinkedHashMap<String, Long> vistas =
+            new java.util.LinkedHashMap<String, Long>() {
+                @Override
+                protected boolean removeEldestEntry(java.util.Map.Entry<String, Long> e) {
+                    return size() > 150;
+                }
+            };
+
+    /** true si este aviso ya se dijo: misma notificacion y mismo mensaje y hora, o repetida hace poco. */
+    private static synchronized boolean repetida(String exacta, String claveKey, String clave, long ahora) {
+        String e1 = "e|" + exacta;
+        String e2 = "k|" + claveKey;
+        String e3 = "c|" + clave;
+        boolean rep = vistas.containsKey(e1);
+        Long b = vistas.get(e2);
+        if (b != null && ahora - b < 120000L) rep = true;
+        Long c = vistas.get(e3);
+        if (c != null && ahora - c < 20000L) rep = true;
+        if (!rep) {
+            vistas.put(e1, ahora);
+            vistas.put(e2, ahora);
+            vistas.put(e3, ahora);
+        }
+        return rep;
+    }
 
     @Override
     public void onListenerConnected() {
@@ -112,9 +136,8 @@ public class NotifEscucha extends NotificationListenerService {
 
         long ahora = System.currentTimeMillis();
         String clave = pk + "|" + quien + "|" + texto;
-        if (clave.equals(antes) && ahora - antesHora < 4000) return;
-        antes = clave;
-        antesHora = ahora;
+        String llave = sbn.getKey() + "|" + texto;
+        if (repetida(llave + "|" + n.when, llave, clave, ahora)) return;
 
         Item it = new Item();
         it.clave = sbn.getKey();

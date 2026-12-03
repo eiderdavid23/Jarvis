@@ -204,7 +204,7 @@ public class TareasAuto extends BroadcastReceiver {
     }
 
     /** Devuelve un token de acceso que sirva; si esta por caducar, lo renueva con el refresh token guardado. */
-    private static String sesionValida(SharedPreferences p, String base) {
+    static String sesionValida(SharedPreferences p, String base) {
         String acceso = p.getString("acceso", "");
         if (!acceso.isEmpty() && expira(acceso) - System.currentTimeMillis() > 120000L) {
             return acceso;

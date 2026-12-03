@@ -13,6 +13,7 @@ import java.util.ArrayList;
 final class AvisosVoz {
     private static final int MAX_COLA = 5;
     private static final long MAX_OCUPADO = 120000L;
+    private static final String SERVIDOR = "https://jarvis-mu-ebon-12.vercel.app";
 
     private static AvisosVoz uno;
     private final Context cx;
@@ -58,10 +59,20 @@ final class AvisosVoz {
     /** Devuelve true si empezo a hablar (si el texto no tiene nada que leer, lo salta). */
     private boolean empezar(String texto) {
         if (!texto.matches("(?s).*[\\p{L}\\p{N}].*")) return false;
-        SharedPreferences p = cx.getSharedPreferences("manos", Context.MODE_PRIVATE);
         ocupado = true;
         desde = System.currentTimeMillis();
-        voz.hablar(p.getString("url", ""), p.getString("acceso", ""), texto);
+        final String t = texto;
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                SharedPreferences p = cx.getSharedPreferences("manos", Context.MODE_PRIVATE);
+                String base = p.getString("url", "");
+                if (base.isEmpty()) base = SERVIDOR;
+                String acceso = TareasAuto.sesionValida(p, base);
+                if (acceso.isEmpty()) acceso = p.getString("acceso", "");
+                voz.hablar(base, acceso, t);
+            }
+        }, "avisos-voz").start();
         return true;
     }
 }

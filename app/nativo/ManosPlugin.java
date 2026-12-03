@@ -166,6 +166,7 @@ public class ManosPlugin extends Plugin {
         String acceso = call.getString("acceso", "");
         String refresco = call.getString("refresco", "");
         String chat = call.getString("chat_id", "");
+        String urlSrv = call.getString("url", "");
         long ts = call.getData().optLong("ts", 0L);
         SharedPreferences p = prefs();
         SharedPreferences.Editor e = p.edit();
@@ -182,6 +183,9 @@ public class ManosPlugin extends Plugin {
             }
             if (chat != null && !chat.isEmpty()) {
                 e.putString("chat_id", chat);
+            }
+            if (urlSrv != null && urlSrv.startsWith("http") && p.getString("url", "").isEmpty()) {
+                e.putString("url", urlSrv.replaceAll("/+$", ""));
             }
         }
         e.apply();
