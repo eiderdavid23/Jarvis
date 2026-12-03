@@ -264,6 +264,8 @@
     return true;
   }
 
+  window.jarvisAvisos = { abrir: abrir };
+
   var intentos = 0;
   var reloj = setInterval(function () {
     if (montar() || ++intentos > 40) clearInterval(reloj);
