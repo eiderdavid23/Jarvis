@@ -181,6 +181,7 @@ public class AvisosPlugin extends Plugin {
                 o.put("app", it.app);
                 o.put("quien", it.quien);
                 o.put("grupo", it.grupo);
+                o.put("esGrupo", it.esGrupo);
                 o.put("texto", it.texto);
                 o.put("hora", it.hora);
                 arr.put(o);
@@ -189,6 +190,45 @@ public class AvisosPlugin extends Plugin {
         JSObject r = new JSObject();
         r.put("notificaciones", arr);
         r.put("acceso", tieneAcceso());
+        call.resolve(r);
+    }
+
+    /** Contactos a los que Jarvis puede responder por voz o chat (nunca a grupos). */
+    @PluginMethod
+    public void contactos(PluginCall call) {
+        JSArray arr = new JSArray();
+        List<String> l = new ArrayList<String>(NotifEscucha.contactos(getContext()));
+        Collections.sort(l, String.CASE_INSENSITIVE_ORDER);
+        for (String s : l) arr.put(s);
+        JSObject r = new JSObject();
+        r.put("contactos", arr);
+        call.resolve(r);
+    }
+
+    /** Guarda la lista completa de contactos permitidos (lista: [nombres]). */
+    @PluginMethod
+    public void guardarContactos(PluginCall call) {
+        JSArray a = call.getArray("lista");
+        if (a == null) {
+            call.reject("falta la lista");
+            return;
+        }
+        Set<String> nuevo = new HashSet<String>();
+        try {
+            for (int i = 0; i < a.length() && nuevo.size() < 100; i++) {
+                String s = a.getString(i);
+                if (s == null) continue;
+                s = s.replaceAll("\\s+", " ").trim();
+                if (s.length() > 60) s = s.substring(0, 60);
+                if (!s.isEmpty()) nuevo.add(s);
+            }
+        } catch (JSONException e) {
+            call.reject("lista no valida");
+            return;
+        }
+        prefs().edit().putStringSet("contactos", nuevo).apply();
+        JSObject r = new JSObject();
+        r.put("guardados", nuevo.size());
         call.resolve(r);
     }
 

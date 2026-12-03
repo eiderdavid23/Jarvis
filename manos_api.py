@@ -45,6 +45,14 @@ def _validar_base(tipo, args):
     """Solo pasan acciones conocidas y con limites."""
     a = args if isinstance(args, dict) else {}
     try:
+        if tipo == 'notif_leer':
+            return {}, None
+        if tipo == 'notif_responder':
+            contacto = ' '.join(str(a.get('contacto') or '').split())[:60]
+            texto = str(a.get('texto') or '').strip()[:1000]
+            if not contacto or not texto:
+                return None, 'responder necesita contacto y texto'
+            return {'contacto': contacto, 'texto': texto}, None
         if tipo == 'capturar':
             return {}, None
         if tipo in ('encender_pantalla', 'apagar_pantalla'):
@@ -486,11 +494,11 @@ def accion(tipo, args, nombre=None):
     salida = {'ok': True, 'dispositivo': disp['nombre'], 'detalle': r.get('resultado') or 'hecho'}
     if tipo == 'apagar_pantalla':
         g.manos_volver = None
-    elif tipo not in ('capturar', 'esperar', 'encender_pantalla', 'linterna', 'vibrar', 'bateria', 'volumen', 'brillo', 'no_molestar', 'llamar'):
+    elif tipo not in ('capturar', 'esperar', 'encender_pantalla', 'linterna', 'vibrar', 'bateria', 'volumen', 'brillo', 'no_molestar', 'llamar', 'notif_leer', 'notif_responder'):
         g.manos_volver = disp['id']
     if tipo in ('abrir_app', 'abrir_url'):
         g.manos_quedarse = True
-    elif tipo not in ('capturar', 'esperar', 'encender_pantalla', 'linterna', 'vibrar', 'bateria', 'volumen', 'brillo', 'no_molestar', 'llamar', 'apagar_pantalla'):
+    elif tipo not in ('capturar', 'esperar', 'encender_pantalla', 'linterna', 'vibrar', 'bateria', 'volumen', 'brillo', 'no_molestar', 'llamar', 'notif_leer', 'notif_responder', 'apagar_pantalla'):
         g.manos_quedarse = False
     if limpio.get('imagen'):
         img = _imagen_de(disp['id'], desde)

@@ -3,7 +3,7 @@
 > Para la IA que reciba este archivo: este es el contexto del proyecto y las reglas de trabajo de David. Síguelas al pie de la letra. Si algo no está aquí, pregunta; no lo inventes.
 
 Última actualización: 3 dic 2026
-Versión actual: 1.77 (ver CAMBIOS.md)
+Versión actual: 1.78 (ver CAMBIOS.md)
 Ubicación: este archivo vive en la raíz del repo (`~/jarvis/CONTEXTO_JARVIS.md`). No poner llaves ni contraseñas aquí: el repo es público.
 
 ---
@@ -40,7 +40,7 @@ Pedido de David sobre la burbuja y las funciones:
   - [x] D5 (web): tarjetas Notificaciones y Alarmas y recordatorios (v1.76 y v1.77). Pendiente: probarlas en el celular.
   - [ ] N1 (APK): avisos de bateria con notificacion propia y voz (ya estan `app/nativo/BateriaAvisos.java` y `public/avisos_bateria.js`; falta confirmar que esta probado).
   - [ ] N2 (APK): misma mecanica para alarmas, recordatorios y tareas.
-  - [ ] D6 (web/APK): Responder WhatsApp.
+  - [x] D6 (web/APK): Responder WhatsApp (v1.78, junto con la Parte 2). Pendiente: probarlo en el celular.
   - [ ] D7 (APK, opcional): Mi casa (CozyLife).
 
 - [x] Tres arreglos de la app (pedido el 2 dic 2026, v1.65, solo web): pendiente probarlos en el celular.
@@ -51,7 +51,7 @@ Pedido de David sobre la burbuja y las funciones:
 - [ ] Leer notificaciones y responder WhatsApp (pedido el 2 dic 2026; David: si dice «Jarvis, respondele a X que...», responde sin pedir confirmacion):
   - [ ] Parte 1 (v1.64, APK + web): avisos por voz de las notificaciones. `app/nativo/NotifEscucha.java` (NotificationListenerService; guarda las ultimas 40 con su boton «Responder»), `AvisosVoz.java`, `AvisosPlugin.java`, `app/avisos_nativo.py` (lo llama `parches.py`), `public/avisos_notif.js` y `.css`. Requiere APK nueva, «Permitir ajustes restringidos» y «Acceso a notificaciones». Pendiente: probarla en el celular.
   - [x] Parte 1b (v1.66, APK, pedido el 2 dic 2026): los avisos hablaban con la voz normal del celular; ahora usan la voz de Jarvis del servidor y, si falla, la del celular (`app/nativo/AvisosVoz.java`, usa `BurbujaVoz`). Pendiente: probarla en el celular.
-  - [ ] Parte 2: responder desde la notificacion (RemoteInput) y herramientas `leer_notificaciones` y `responder_notificacion` en `server.py`, por voz o chat. Solo funciona mientras la notificacion siga visible.
+  - [x] Parte 2 (v1.78, solo a los contactos elegidos en Ajustes > Avisos de notificaciones; requiere APK nueva): responder desde la notificacion (RemoteInput) y herramientas `leer_notificaciones` y `responder_notificacion` en `server.py`, por voz o chat. Solo funciona mientras la notificacion siga visible.
 - [ ] JarvisPC, app de escritorio + selector PC/Android en la web (pedido el 23 nov 2026, v1.60, web y GitHub Actions): `jarvis_pc_app.py` (ventana tkinter: vincular, Abrir Jarvis, control automatico, carpeta, inicio con el PC), `agente_pc.py` (motor), `.github/workflows/build-pc.yml` (publica en la Release `pc-latest`), `public/boton_app.js` y `.css` (ventanita Android/PC). Pendiente: correr el workflow (Actions > Compilar JarvisPC > Run workflow), bajar el .exe en un Windows real y probar vincular, Abrir Jarvis, permisos y las ordenes de PC. Mac solo Apple Silicon.
 - [x] Burbuja flotante con la esfera de Jarvis (pedido el 21 nov 2026, v1.56, requiere APK nueva): `app/nativo/BurbujaEsfera.java` reemplaza la píldora (64 dp, 420 puntos, sin fondo). Pendiente: probarla en el celular (tamaño, fluidez y que el toque abra el panel).
 - [x] Animaciones y transiciones en Conectores (pedido el 21 nov 2026, v1.52, solo web): `public/conectores.html` (tarjetas que entran escalonadas, se despliegan suave con flecha que gira, barra de carga al guardar/probar, mensajes con fade, botones y campos con transicion, respeta «reducir movimiento»). Pendiente: probarla en el celular y llevar lo mismo al resto de pantallas.

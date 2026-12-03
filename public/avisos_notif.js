@@ -11,6 +11,7 @@
   var est = { acceso: false, voz: true, grupos: true, modo: 'quien', trato: 'Señor' };
   var apps = [];
   var filtro = '';
+  var contactos = [], sugeridos = [];
   var fondo = null, cuerpo = null, guardaT = null;
 
   function el(tag, cls, txt) {
@@ -149,6 +150,8 @@
       cuerpo.appendChild(inp);
     }
 
+    pintarContactos();
+
     var busca = el('div', 'avBusca');
     var q = el('input');
     q.type = 'search';
@@ -169,6 +172,60 @@
     cuerpo.appendChild(lista);
     pintarLista();
     cuerpo.scrollTop = tope;
+  }
+
+  function guardarContactos() {
+    Promise.resolve(A.guardarContactos({ lista: contactos })).catch(function () {});
+  }
+
+  function agregarContacto(nombre) {
+    nombre = String(nombre || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+    if (!nombre) return;
+    var n = sinTildes(nombre);
+    if (contactos.some(function (c) { return sinTildes(c) === n; })) return;
+    contactos.push(nombre);
+    guardarContactos();
+    pintar();
+  }
+
+  function pintarContactos() {
+    cuerpo.appendChild(el('div', 'avSec', 'Responder por voz a'));
+    cuerpo.appendChild(el('div', 'avS', 'Jarvis solo podrá responder por WhatsApp a estos contactos, ' +
+      'cuando se lo pidas, y solo mientras su notificación siga visible. Nunca a grupos.'));
+    var chips = el('div', 'avChips');
+    if (!contactos.length) chips.appendChild(el('div', 'avVacio', 'Ninguno todavía: no responderé a nadie.'));
+    contactos.forEach(function (c) {
+      var b = el('button', 'avChip on', c + '  ✕');
+      b.type = 'button';
+      b.addEventListener('click', function () {
+        contactos = contactos.filter(function (x) { return x !== c; });
+        guardarContactos();
+        pintar();
+      });
+      chips.appendChild(b);
+    });
+    cuerpo.appendChild(chips);
+
+    var ya = contactos.map(sinTildes);
+    var sug = sugeridos.filter(function (q) { return ya.indexOf(sinTildes(q)) < 0; });
+    if (sug.length) {
+      cuerpo.appendChild(el('div', 'avS', 'Te escribieron hace poco (toca para permitir):'));
+      var cs = el('div', 'avChips');
+      sug.forEach(function (q) {
+        var b = el('button', 'avChip', '+ ' + q);
+        b.type = 'button';
+        b.addEventListener('click', function () { agregarContacto(q); });
+        cs.appendChild(b);
+      });
+      cuerpo.appendChild(cs);
+    }
+
+    var inp = el('input', 'avTrato');
+    inp.type = 'text';
+    inp.maxLength = 60;
+    inp.placeholder = 'O escribe el nombre como sale en WhatsApp';
+    inp.addEventListener('change', function () { agregarContacto(inp.value); });
+    cuerpo.appendChild(inp);
   }
 
   function visibles() {
@@ -207,6 +264,21 @@
       if (e) est = { acceso: !!e.acceso, voz: e.voz !== false, grupos: e.grupos !== false, modo: e.modo || 'quien', trato: e.trato || 'Señor' };
       pintar();
     }).catch(pintar);
+    Promise.resolve(A.contactos()).then(function (r) {
+      contactos = (r && r.contactos) || [];
+      pintar();
+    }).catch(function () {});
+    Promise.resolve(A.recientes()).then(function (r) {
+      var vistos = {}, lista = [];
+      ((r && r.notificaciones) || []).forEach(function (n) {
+        var q = String(n.quien || '').trim();
+        if (!q || n.esGrupo || n.grupo || vistos[sinTildes(q)]) return;
+        vistos[sinTildes(q)] = 1;
+        lista.push(q);
+      });
+      sugeridos = lista;
+      pintar();
+    }).catch(function () {});
     Promise.resolve(A.apps()).then(function (r) {
       apps = (r && r.apps) || [];
       pintarLista();

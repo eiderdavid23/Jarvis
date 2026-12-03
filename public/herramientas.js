@@ -9,7 +9,7 @@
     { id: 'enlaces', nombre: 'Abrir enlaces', desc: 'Abrir sitios en el navegador' },
     { id: 'archivos', nombre: 'Archivos', desc: 'Leer adjuntos y archivos del proyecto' },
     { id: 'manos', nombre: 'Manos', desc: 'Ver y usar la pantalla de tu celular (app Android)' },
-    { id: 'telefono', nombre: 'Teléfono', desc: 'Linterna, vibración, batería y volumen del celular' },
+    { id: 'telefono', nombre: 'Teléfono', desc: 'Linterna, vibración, batería, volumen y notificaciones del celular' },
     { id: 'conectores', nombre: 'Conectores', desc: 'Clima, noticias, WhatsApp, Telegram y Gmail' }
   ];
   var CLAVE = 'jarvisHerramientasOff';

@@ -832,7 +832,8 @@ public class ManosServicio extends AccessibilityService {
 
     private static boolean esHardware(String t) {
         return t.equals("linterna") || t.equals("vibrar") || t.equals("bateria") || t.equals("volumen")
-                || t.equals("brillo") || t.equals("no_molestar");
+                || t.equals("brillo") || t.equals("no_molestar") || t.equals("notif_leer")
+                || t.equals("notif_responder");
     }
 
     /** Ordenes que no usan la pantalla: no despierta, no pide permiso en tarjeta y contesta enseguida. */
@@ -849,6 +850,10 @@ public class ManosServicio extends AccessibilityService {
                 r = brillo(a.optInt("nivel", 50));
             } else if (tipo.equals("no_molestar")) {
                 r = noMolestar(a.optString("modo"));
+            } else if (tipo.equals("notif_leer")) {
+                r = NotifEscucha.leerParaIA(this);
+            } else if (tipo.equals("notif_responder")) {
+                r = NotifEscucha.responderA(this, a.optString("contacto"), a.optString("texto"));
             } else {
                 r = volumen(a);
             }

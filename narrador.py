@@ -151,6 +151,8 @@ PLANTILLAS = {
     'apagar_linterna': _simple('Apagando linterna'),
     'vibrar': _simple('Vibrando el teléfono'),
     'consultar_bateria': _simple('Consultando la batería'),
+    'leer_notificaciones': _simple('Leyendo tus notificaciones'),
+    'responder_notificacion': _simple('Respondiendo el mensaje'),
     'auditar_proyecto': _simple('Auditando el proyecto'),
     'anotar_paso': _simple(''),
 }
