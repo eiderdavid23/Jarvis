@@ -169,6 +169,29 @@ public class AvisosPlugin extends Plugin {
         call.resolve(r);
     }
 
+    /** Las notificaciones de ahora de las apps elegidas (la mas nueva primero), para la tarjeta del Panel. */
+    @PluginMethod
+    public void recientes(PluginCall call) {
+        JSArray arr = new JSArray();
+        synchronized (NotifEscucha.ultimas) {
+            int n = 0;
+            for (int i = NotifEscucha.ultimas.size() - 1; i >= 0 && n < 15; i--, n++) {
+                NotifEscucha.Item it = NotifEscucha.ultimas.get(i);
+                JSObject o = new JSObject();
+                o.put("app", it.app);
+                o.put("quien", it.quien);
+                o.put("grupo", it.grupo);
+                o.put("texto", it.texto);
+                o.put("hora", it.hora);
+                arr.put(o);
+            }
+        }
+        JSObject r = new JSObject();
+        r.put("notificaciones", arr);
+        r.put("acceso", tieneAcceso());
+        call.resolve(r);
+    }
+
     /** Dice un aviso de ejemplo con la configuracion de ahora. */
     @PluginMethod
     public void probar(PluginCall call) {

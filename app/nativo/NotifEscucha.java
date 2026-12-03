@@ -132,6 +132,18 @@ public class NotifEscucha extends NotificationListenerService {
     public void onListenerConnected() {
         instancia = this;
         BateriaAvisos.iniciar(this);
+        try {
+            StatusBarNotification[] activas = getActiveNotifications();
+            if (activas != null) {
+                for (StatusBarNotification s : activas) {
+                    try {
+                        procesar(s, false); // solo guardarlas: las que ya estaban no se anuncian
+                    } catch (Throwable ignorada) {
+                    }
+                }
+            }
+        } catch (Throwable ignorada) {
+        }
     }
 
     @Override
@@ -148,7 +160,7 @@ public class NotifEscucha extends NotificationListenerService {
     @Override
     public void onNotificationPosted(StatusBarNotification sbn) {
         try {
-            procesar(sbn);
+            procesar(sbn, true);
         } catch (Throwable e) {
             // Una notificacion rara nunca debe tumbar el servicio.
         }
@@ -164,7 +176,7 @@ public class NotifEscucha extends NotificationListenerService {
         }
     }
 
-    private void procesar(StatusBarNotification sbn) {
+    private void procesar(StatusBarNotification sbn, boolean hablar) {
         if (sbn == null) return;
         Notification n = sbn.getNotification();
         if (n == null || n.extras == null) return;
@@ -217,7 +229,7 @@ public class NotifEscucha extends NotificationListenerService {
         it.quien = quien;
         it.grupo = grupo;
         it.texto = texto;
-        it.hora = ahora;
+        it.hora = sbn.getPostTime() > 0 ? sbn.getPostTime() : ahora;
         it.responder = buscarRespuesta(n);
         synchronized (ultimas) {
             for (int i = ultimas.size() - 1; i >= 0; i--) {
@@ -227,7 +239,7 @@ public class NotifEscucha extends NotificationListenerService {
             while (ultimas.size() > MAX) ultimas.remove(0);
         }
 
-        if (!p.getBoolean("voz", true)) return;
+        if (!hablar || !p.getBoolean("voz", true)) return;
 
         String trato = p.getString("trato", "Señor");
         String nombreGrupo = !grupo.isEmpty() ? grupo : (esGrupo ? titulo : "");
