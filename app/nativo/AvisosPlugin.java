@@ -232,6 +232,23 @@ public class AvisosPlugin extends Plugin {
         call.resolve(r);
     }
 
+    /** Si Jarvis puede responder a cualquier contacto (nunca a grupos). */
+    @PluginMethod
+    public void respTodos(PluginCall call) {
+        JSObject r = new JSObject();
+        r.put("valor", prefs().getBoolean("resp_todos", false));
+        call.resolve(r);
+    }
+
+    @PluginMethod
+    public void guardarRespTodos(PluginCall call) {
+        boolean v = Boolean.TRUE.equals(call.getBoolean("valor", false));
+        prefs().edit().putBoolean("resp_todos", v).apply();
+        JSObject r = new JSObject();
+        r.put("valor", v);
+        call.resolve(r);
+    }
+
     /** Dice un aviso de ejemplo con la configuracion de ahora. */
     @PluginMethod
     public void probar(PluginCall call) {

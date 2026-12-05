@@ -11,7 +11,7 @@
   var est = { acceso: false, voz: true, grupos: true, modo: 'quien', trato: 'Señor' };
   var apps = [];
   var filtro = '';
-  var contactos = [], sugeridos = [];
+  var contactos = [], sugeridos = [], respTodos = false;
   var fondo = null, cuerpo = null, guardaT = null;
 
   function el(tag, cls, txt) {
@@ -190,6 +190,22 @@
 
   function pintarContactos() {
     cuerpo.appendChild(el('div', 'avSec', 'Responder por voz a'));
+    var fila = el('div', 'avApp');
+    var tt = el('div');
+    tt.appendChild(el('div', 'avN', 'Todos mis contactos'));
+    tt.appendChild(el('div', 'avC', 'Nunca a grupos'));
+    fila.appendChild(tt);
+    fila.appendChild(interruptor(respTodos, function (v) {
+      respTodos = v;
+      Promise.resolve(A.guardarRespTodos && A.guardarRespTodos({ valor: v })).catch(function () {});
+      pintar();
+    }));
+    cuerpo.appendChild(fila);
+    if (respTodos) {
+      cuerpo.appendChild(el('div', 'avS', 'Jarvis podrá responder por WhatsApp a cualquier contacto, ' +
+        'cuando se lo pidas, y solo mientras su notificación siga visible. Nunca a grupos.'));
+      return;
+    }
     cuerpo.appendChild(el('div', 'avS', 'Jarvis solo podrá responder por WhatsApp a estos contactos, ' +
       'cuando se lo pidas, y solo mientras su notificación siga visible. Nunca a grupos.'));
     var chips = el('div', 'avChips');
@@ -266,6 +282,10 @@
     }).catch(pintar);
     Promise.resolve(A.contactos()).then(function (r) {
       contactos = (r && r.contactos) || [];
+      pintar();
+    }).catch(function () {});
+    Promise.resolve(A.respTodos && A.respTodos()).then(function (r) {
+      respTodos = !!(r && r.valor);
       pintar();
     }).catch(function () {});
     Promise.resolve(A.recientes()).then(function (r) {
