@@ -7,6 +7,8 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.Parcelable;
 import android.service.notification.NotificationListenerService;
 import android.service.notification.StatusBarNotification;
@@ -133,6 +135,104 @@ public class NotifEscucha extends NotificationListenerService {
         return pendientes;
     }
 
+    // ---------- v1.82: mensajes seguidos de una persona = un solo aviso ----------
+
+    private static final long SILENCIO_LOTE = 2000L;   // sin mensajes nuevos durante este tiempo -> se dice
+    private static final long MAX_LOTE = 15000L;       // espera maxima desde el primer mensaje del lote
+    private static final long MAX_VOZ = 45000L;        // si la voz esta ocupada, se sigue juntando hasta aqui
+    private static final int MAX_EN_LOTE = 20;         // mensajes que se leen completos en un solo aviso
+
+    private static final Handler mano = new Handler(Looper.getMainLooper());
+    private static final LinkedHashMap<String, Lote> lotes = new LinkedHashMap<String, Lote>();
+
+    /** Mensajes de una misma persona que llegaron seguidos y todavia no se han dicho. */
+    static final class Lote {
+        String clave, trato, modo, app, quien;
+        Context cx;
+        final ArrayList<String> textos = new ArrayList<String>();
+        int total = 0;
+        long primero;
+        Runnable tarea;
+    }
+
+    /** Guarda el mensaje en el lote de esa persona; el aviso sale cuando dejan de llegar o cuando la voz queda libre. */
+    private static void juntar(Context cx, String clave, String trato, String modo,
+                               String app, String quien, String texto, long ahora) {
+        synchronized (lotes) {
+            Lote l = lotes.get(clave);
+            if (l == null) {
+                l = new Lote();
+                l.clave = clave;
+                l.primero = ahora;
+                lotes.put(clave, l);
+            }
+            l.cx = cx;
+            l.trato = trato;
+            l.modo = modo;
+            l.app = app;
+            l.quien = quien;
+            l.total++;
+            if (l.textos.size() < MAX_EN_LOTE) l.textos.add(texto);
+            long espera = Math.min(SILENCIO_LOTE, Math.max(0L, l.primero + MAX_LOTE - ahora));
+            programar(l, espera);
+        }
+    }
+
+    private static void programar(final Lote l, long espera) {
+        if (l.tarea != null) mano.removeCallbacks(l.tarea);
+        l.tarea = new Runnable() {
+            @Override
+            public void run() {
+                soltar(l);
+            }
+        };
+        mano.postDelayed(l.tarea, espera);
+    }
+
+    private static void soltar(Lote l) {
+        AvisosVoz voz = AvisosVoz.de(l.cx);
+        long ahora = System.currentTimeMillis();
+        synchronized (lotes) {
+            if (lotes.get(l.clave) != l) return;
+            if (voz.ocupada() && ahora - l.primero < MAX_VOZ) {
+                programar(l, 1500L); // la voz esta diciendo otro aviso: se siguen juntando mensajes
+                return;
+            }
+            lotes.remove(l.clave);
+        }
+        voz.decir(fraseLote(l.trato, l.modo, l.app, l.quien, l.textos, l.total));
+    }
+
+    /** Une dos o mas mensajes de la misma persona: la frase de aviso una sola vez y luego todos los textos. */
+    static String fraseLote(String trato, String modo, String app, String quien,
+                            List<String> textos, int total) {
+        if (total <= 1 && textos.size() == 1) {
+            return frase(trato, modo, app, quien, "", textos.get(0));
+        }
+        String t = (trato == null || trato.trim().isEmpty()) ? "Señor" : trato.trim();
+        String de = quien == null ? "" : quien.trim();
+        if ("solo".equals(modo) || de.isEmpty()) {
+            return t + ", tiene " + total + " nuevos mensajes en " + app + ".";
+        }
+        if ("completo".equals(modo)) {
+            StringBuilder b = new StringBuilder();
+            for (String x : textos) {
+                String c = limpiar(x);
+                if (c.isEmpty()) continue;
+                if (b.length() > 0) {
+                    char u = b.charAt(b.length() - 1);
+                    b.append(".!?…".indexOf(u) >= 0 ? " " : ". ");
+                }
+                b.append(c);
+            }
+            if (b.length() > 0) {
+                if (total > textos.size()) b.append(". Y ").append(total - textos.size()).append(" mensajes más.");
+                return t + ", " + de + " le escribe por " + app + ": " + b;
+            }
+        }
+        return t + ", tiene " + total + " nuevos mensajes de " + de + " en " + app + ".";
+    }
+
     @Override
     public void onListenerConnected() {
         instancia = this;
@@ -257,9 +357,14 @@ public class NotifEscucha extends NotificationListenerService {
                 AvisosVoz.de(this).decir(fraseGrupo(trato, nombreGrupo, callados + 1));
                 return;
             }
+            // Grupos: igual que antes (un aviso cada 90 s y el resto contado).
+            AvisosVoz.de(this).decir(frase(trato, p.getString("modo", "quien"),
+                    it.app, it.quien, it.grupo, it.texto));
+            return;
         }
-        AvisosVoz.de(this).decir(frase(trato, p.getString("modo", "quien"),
-                it.app, it.quien, it.grupo, it.texto));
+        // Chat de una sola persona: si llegan varios seguidos se dicen juntos, con la frase una sola vez.
+        juntar(getApplicationContext(), pk + "|" + norm(it.quien), trato, p.getString("modo", "quien"),
+                it.app, it.quien, it.texto, ahora);
     }
 
     /** «Señor, tiene 5 mensajes nuevos en el grupo X.» (varios mensajes del mismo grupo juntos). */

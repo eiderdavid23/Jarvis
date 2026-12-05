@@ -48,6 +48,12 @@ final class AvisosVoz {
         empezar(texto);
     }
 
+    /** true si la voz esta diciendo un aviso ahora mismo (para juntar mensajes mientras tanto). */
+    synchronized boolean ocupada() {
+        if (ocupado && System.currentTimeMillis() - desde > MAX_OCUPADO) ocupado = false;
+        return ocupado;
+    }
+
     private synchronized void siguiente() {
         ocupado = false;
         while (!cola.isEmpty()) {
