@@ -77,23 +77,25 @@
   function ir(k) {
     if (k === 'panel') {
       colgar();
+      body.classList.remove('hrz-voz');
       body.classList.add('hrz-panel');
     } else if (k === 'chat') {
-      body.classList.remove('hrz-panel');
+      body.classList.remove('hrz-panel', 'hrz-voz');
       colgar();
     } else if (k === 'voz') {
+      /* v1.83: solo se muestra la pantalla de Voz en reposo; el micro se activa al tocar el nucleo o «Hablar». */
       body.classList.remove('hrz-panel');
-      try { if (typeof entrarVoz === 'function') entrarVoz(); } catch (e) {}
+      body.classList.add('hrz-voz');
     }
     marcar();
   }
   function marcar() {
-    var act = body.classList.contains('hrz-panel') ? 'panel' : body.classList.contains('m-voz') ? 'voz' : 'chat';
+    var act = body.classList.contains('hrz-panel') ? 'panel' : (body.classList.contains('m-voz') || body.classList.contains('hrz-voz')) ? 'voz' : 'chat';
     Array.prototype.forEach.call(nav.children, function (b) { b.classList.toggle('on', b.dataset.tab === act); });
   }
   new MutationObserver(function () {
     /* Si algo entra al modo voz (boton de la esfera, orden hablada), se cierra el Panel. */
-    if (body.classList.contains('m-voz') && body.classList.contains('hrz-panel')) body.classList.remove('hrz-panel');
+    if (body.classList.contains('m-voz')) body.classList.remove('hrz-panel', 'hrz-voz');
     marcar();
   }).observe(body, { attributes: true, attributeFilter: ['class'] });
   marcar();

@@ -9,6 +9,36 @@
   var original = window.hablar;
   if (typeof original !== 'function') return;
   var sesion = null;
+  var MIN_COMA = 22;         // la primera frase puede salir en una coma si ya lleva estas letras
+
+  /* Tiempos del modo voz: se ven arriba en la pantalla de llamada (para saber que paso tarda). */
+  var T = null;
+  var ahora = function () { return (window.performance || Date).now(); };
+  var envBase = window.enviarMensaje;
+  if (typeof envBase === 'function') {
+    window.enviarMensaje = function (desdeVoz) {
+      if (desdeVoz) T = { ini: ahora() };
+      return envBase.apply(this, arguments);
+    };
+  }
+  function mostrarTiempos(t) {
+    var seg = function (a, b) { return ((b - a) / 1000).toFixed(1) + ' s'; };
+    var txt = 'Modelo ' + seg(t.ini, t.cola) + ' \u00b7 Voz ' + seg(t.pedir, t.audio) + ' \u00b7 Total ' + seg(t.ini, t.play);
+    window.jarvisTiempos = txt;
+    try { console.log('[Jarvis voz] ' + txt); } catch (e) {}
+    var el = document.getElementById('vzTiempos');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'vzTiempos';
+      el.style.cssText = 'position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 2px);z-index:30;' +
+        'text-align:center;font-size:11px;letter-spacing:.5px;color:#8fb4bf;opacity:.7;pointer-events:none;display:none';
+      document.body.appendChild(el);
+      var st = document.createElement('style');
+      st.textContent = 'body.m-voz #vzTiempos{display:block !important}';
+      document.head.appendChild(st);
+    }
+    el.textContent = txt;
+  }
 
   function plano(t) { return window.mdPlano ? window.mdPlano(t) : String(t || ''); }
   function clave(t) { return plano(t).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ''); }
@@ -39,6 +69,7 @@
     var cab = { 'Content-Type': 'application/json' };
     if (s.premium) cab.Authorization = 'Bearer ' + (localStorage.getItem('jarvisAcceso') || '');
     var v = window.jarvisVoz;
+    if (T && !T.pedir && s.items[0] === it) T.pedir = ahora();
     it.p = fetch('/voz', {
       method: 'POST',
       headers: cab,
@@ -107,6 +138,7 @@
         empujar(s);
         var blob = await pedir(s, it);
         if (s.fin) return;
+        if (T && s.items[0] === it && !T.play && T.cola && T.pedir) { T.audio = ahora(); T.play = T.audio; mostrarTiempos(T); }
         await reproducir(s, blob);
         if (s.fin) return;
         s.keyHablado += clave(it.texto);
@@ -138,6 +170,7 @@
   }
 
   function encolar(s, texto) {
+    if (T && !T.cola && s.items.length === 0) T.cola = ahora();
     dividir(texto).forEach(function (p) {
       s.items.push({ texto: p, p: null });
       s.keyEncolado += clave(p);
@@ -152,12 +185,15 @@
     if ((buf.match(/```/g) || []).length % 2) seguro = buf.slice(0, buf.lastIndexOf('```'));
     var a = seguro.lastIndexOf('[ACCION');
     if (a >= 0 && seguro.indexOf(']', a) < 0) seguro = seguro.slice(0, a);
-    var re = /[.!?\u2026]+(?=\s)|\n/g, m, fin = -1;
+    var primera = s.items.length === 0;
+    var re = primera ? /[.!?\u2026]+(?=\s)|\n|[,;:](?=\s)/g : /[.!?\u2026]+(?=\s)|\n/g, m, fin = -1;
     while ((m = re.exec(seguro))) fin = m.index + m[0].length;
     if (fin < 0) return;
     var trozo = sinAcciones(buf.slice(0, fin));
     var util = clave(trozo).length;
-    if (util < (s.items.length === 0 ? MIN_PRIMERA : MIN_RESTO)) return;
+    if (util < (primera ? MIN_PRIMERA : MIN_RESTO)) return;
+    /* la primera frase solo corta en coma si ya lleva suficiente: asi empieza a hablar antes */
+    if (primera && util < MIN_COMA && !/[.!?\u2026]\s*$/.test(trozo) && !/\n\s*$/.test(trozo)) return;
     s.pos += fin;
     encolar(s, trozo);
   }

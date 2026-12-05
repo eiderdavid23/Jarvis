@@ -1,0 +1,56 @@
+/* Pantalla de Voz en reposo (v1.82): reloj, nucleo, y botones Con voz / Hablar / Escribir.
+   No escucha hasta que se toca el nucleo o «Hablar». */
+#vozReposo {
+  position: fixed; inset: 0; z-index: 6; pointer-events: none;
+  opacity: 0; visibility: hidden; transition: opacity .35s ease, visibility 0s linear .35s;
+}
+body.hrz-voz #vozReposo { opacity: 1; visibility: visible; transition: opacity .35s ease; }
+
+/* La esfera sube al centro y el resto del chat se esconde */
+html body.hrz-voz #orbWrap { transform: translate3d(0, calc(47dvh - var(--orbG) / 2), 0) scale(1); }
+body.hrz-voz #chat, body.hrz-voz #bienvenida, body.hrz-voz #estado,
+body.hrz-voz #inicioOrbital, body.hrz-voz #oiEstado { opacity: 0; pointer-events: none; }
+body.hrz-voz #inputArea { transform: translateY(140%); opacity: 0; pointer-events: none; }
+
+/* Hora y fecha */
+#vrTop { position: absolute; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + 84px); text-align: center; }
+#vrHora {
+  font-family: var(--hrz-hud, system-ui); font-size: 54px; font-weight: 700; letter-spacing: 3px; line-height: 1;
+  color: #fff; text-shadow: 0 0 18px rgba(var(--pc-rgb, 34, 211, 238), .45);
+}
+#vrHora i { font-style: normal; color: var(--pc, #22d3ee); }
+#vrFecha { margin-top: 8px; font-family: var(--hrz-hud, system-ui); font-size: 13px; letter-spacing: 4px; color: var(--hrz-dim, #8ba3ba); }
+
+/* Frase y botones, pegados a la barra de abajo */
+#vrAbajo {
+  position: absolute; left: 0; right: 0;
+  bottom: calc(var(--hrz-nav, 58px) + env(safe-area-inset-bottom, 0px) + 10px);
+  display: flex; flex-direction: column; align-items: center; gap: 16px;
+}
+#vrPista { font-size: 15px; color: var(--hrz-dim, #8ba3ba); text-align: center; padding: 0 20px; min-height: 20px; }
+#vrBotones { display: flex; align-items: flex-end; justify-content: center; gap: 34px; pointer-events: none; }
+.vrB { display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: auto; }
+.vrB span { font-size: 15px; color: var(--hrz-dim, #8ba3ba); }
+.vrB button {
+  width: 64px; height: 64px; border-radius: 50%; padding: 0; display: flex; align-items: center; justify-content: center;
+  color: var(--pc, #22d3ee); background: rgba(13, 22, 38, .72); border: 1px solid rgba(var(--pc-rgb, 34, 211, 238), .45);
+  transition: transform .15s, opacity .25s, background .25s;
+}
+.vrB button:active { transform: scale(.92); }
+.vrB svg { width: 26px; height: 26px; }
+.vrB.grande button {
+  width: 82px; height: 82px; color: #04202a; border: none;
+  background: radial-gradient(circle at 35% 30%, #9cf3ff, #22b8d6 70%);
+  box-shadow: 0 0 26px rgba(var(--pc-rgb, 34, 211, 238), .55);
+}
+.vrB.grande svg { width: 32px; height: 32px; }
+.vrB.grande span { color: #fff; font-weight: 700; }
+.vrB.apagado button { color: var(--hrz-faint, #5c7186); border-color: rgba(139, 163, 186, .3); }
+
+[data-tema="claro"] #vrHora { color: #0b2530; text-shadow: none; }
+[data-tema="claro"] .vrB button { background: rgba(255, 255, 255, .85); }
+[data-tema="claro"] .vrB.grande button { color: #04202a; }
+[data-tema="claro"] .vrB.grande span { color: #0b2530; }
+
+/* La bienvenida del chat vacio (chat_pulido.css) tambien se esconde */
+html body.m-chat.chat-vacio.hrz-voz #bienvenida { opacity: 0; pointer-events: none; transform: translateY(20px); }

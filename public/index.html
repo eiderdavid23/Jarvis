@@ -519,6 +519,7 @@
 <link rel="stylesheet" href="/diseno_hrz.css">
 <link rel="stylesheet" href="/personalidad_hrz.css">
 <link rel="stylesheet" href="/voz_llamada.css">
+<link rel="stylesheet" href="/voz_reposo.css">
 </head>
 <body class="cargando m-chat est-reposo">
 <script src="/splash.js"></script>
@@ -1795,7 +1796,7 @@ if (SR) {
     if (vozActiva) {
       clearTimeout(silencioVoz);
       if (final.trim()) pendienteVoz = '';
-      else if (interino.trim()) { pendienteVoz = interino; silencioVoz = setTimeout(enviarPendienteVoz, 1400); }
+      else if (interino.trim()) { pendienteVoz = interino; silencioVoz = setTimeout(enviarPendienteVoz, 1000); }
     }
     if (final.trim()) {
       erroresVoz = 0;
@@ -2320,6 +2321,7 @@ pintarTema();
 <script src="/saludos.js"></script>
 <script src="/ajustes_extra.js"></script>
 <script src="/diseno_hrz.js"></script>
+<script src="/voz_reposo.js"></script>
 <script src="/panel_reloj.js"></script>
 <script src="/panel_personalidad.js"></script>
 <script src="/panel_telefono.js"></script>
