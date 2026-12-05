@@ -441,7 +441,7 @@ public class NotifEscucha extends NotificationListenerService {
     static boolean autorizado(Context c, String nombre) {
         String n = norm(nombre);
         if (n.isEmpty()) return false;
-        if (c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("resp_todos", false)) return true;
+        if (c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("resp_todos", true)) return true;
         for (String x : contactos(c)) {
             if (norm(x).equals(n)) return true;
         }

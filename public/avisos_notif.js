@@ -11,7 +11,7 @@
   var est = { acceso: false, voz: true, grupos: true, modo: 'quien', trato: 'Señor' };
   var apps = [];
   var filtro = '';
-  var contactos = [], sugeridos = [], respTodos = false;
+  var contactos = [], sugeridos = [], respTodos = true;
   var fondo = null, cuerpo = null, guardaT = null;
 
   function el(tag, cls, txt) {
@@ -285,7 +285,7 @@
       pintar();
     }).catch(function () {});
     Promise.resolve(A.respTodos && A.respTodos()).then(function (r) {
-      respTodos = !!(r && r.valor);
+      if (r && typeof r.valor === 'boolean') respTodos = r.valor;
       pintar();
     }).catch(function () {});
     Promise.resolve(A.recientes()).then(function (r) {

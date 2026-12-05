@@ -236,7 +236,7 @@ public class AvisosPlugin extends Plugin {
     @PluginMethod
     public void respTodos(PluginCall call) {
         JSObject r = new JSObject();
-        r.put("valor", prefs().getBoolean("resp_todos", false));
+        r.put("valor", prefs().getBoolean("resp_todos", true));
         call.resolve(r);
     }
 
