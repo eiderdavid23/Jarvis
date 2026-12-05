@@ -69,6 +69,8 @@ class BurbujaManos {
             | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
             | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS;
     private static final int FLAGS_ABIERTA = WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL;
+    private static final int FLAGS_ARCO = FLAGS_PLEGADA | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH;
+    private static final long OCULTA_MS = 10 * 60 * 1000L;
 
     private final AccessibilityService srv;
     private final Context cx;
@@ -81,6 +83,11 @@ class BurbujaManos {
     private FrameLayout raiz;
     private LinearLayout pildora;
     private BurbujaEsfera esferaMini;
+    private BurbujaArco arco;
+    private boolean arcoAbierto;
+    private int lado;
+    private long ocultaHasta;
+    private final Runnable reaparecer = this::actualizar;
     private BurbujaUI.Ondas ondasPanel;
     private TextView estadoTv;
     private BurbujaUI.Icono micBtn;
@@ -156,8 +163,10 @@ class BurbujaManos {
         this.d = srv.getResources().getDisplayMetrics().density;
         this.voz = new BurbujaVoz(srv, this::vozTermino);
         int ancho = srv.getResources().getDisplayMetrics().widthPixels;
-        bx = 0;
-        by = prefs.getInt("by2", (int) (6 * d));
+        int altoIni = srv.getResources().getDisplayMetrics().heightPixels;
+        lado = prefs.getInt("lado", 0);
+        bx = lado == 1 ? ancho - (int) (64 * d) : 0;
+        by = prefs.getInt("by2", (int) (altoIni * 0.35f));
     }
 
     // ---- Mostrar y ocultar ----------------------------------------------------
@@ -168,7 +177,8 @@ class BurbujaManos {
             boolean debe = prefs.getBoolean("burbuja", true)
                     && !prefs.getString("token", "").isEmpty()
                     && !prefs.getString("acceso", "").isEmpty()
-                    && !ManosServicio.jarvisAdelante;
+                    && !ManosServicio.jarvisAdelante
+                    && System.currentTimeMillis() >= ocultaHasta;
             try {
                 if (debe && !puesta) {
                     poner();
@@ -203,9 +213,10 @@ class BurbujaManos {
         lp = new WindowManager.LayoutParams(WindowManager.LayoutParams.WRAP_CONTENT,
                 WindowManager.LayoutParams.WRAP_CONTENT,
                 WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY, FLAGS_PLEGADA, PixelFormat.TRANSLUCENT);
-        lp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
-        lp.x = 0;
+        lp.gravity = Gravity.TOP | Gravity.LEFT;
+        lp.x = posX();
         lp.y = by;
+        arcoAbierto = false;
         lp.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING;
         abierta = false;
         mostrarPlegada();
@@ -228,6 +239,7 @@ class BurbujaManos {
         }
         puesta = false;
         abierta = false;
+        arcoAbierto = false;
     }
 
     // ---- La burbuja (pildora arrastrable, como la isla de la musica) ------------
@@ -273,6 +285,18 @@ class BurbujaManos {
         esferaMini = new BurbujaEsfera(cx);
         pildora.addView(esferaMini, new LinearLayout.LayoutParams((int) (PILDORA_W * d), (int) (PILDORA_H * d)));
         raiz.addView(pildora, new FrameLayout.LayoutParams((int) (PILDORA_W * d), (int) (PILDORA_H * d)));
+        arco = new BurbujaArco(cx, this::accionArco);
+        arco.setVisibility(View.GONE);
+        raiz.addView(arco, 0, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        raiz.setOnTouchListener((v, e) -> {
+            int a = e.getActionMasked();
+            if (arcoAbierto && (a == MotionEvent.ACTION_OUTSIDE || a == MotionEvent.ACTION_DOWN)) {
+                cerrarArco(null);
+                return true;
+            }
+            return false;
+        });
         pildora.setOnTouchListener(new View.OnTouchListener() {
             private float ox;
             private float oy;
@@ -298,7 +322,7 @@ class BurbujaManos {
                         if (Math.abs(dx) > 10 * d || Math.abs(dy) > 10 * d) {
                             arrastro = true;
                         }
-                        if (arrastro) {
+                        if (arrastro && !arcoAbierto) {
                             lp.x = x0 + (int) dx;
                             lp.y = y0 + (int) dy;
                             try {
@@ -311,10 +335,10 @@ class BurbujaManos {
                     case MotionEvent.ACTION_UP: {
                         pildora.animate().scaleX(1f).scaleY(1f).setDuration(260)
                                 .setInterpolator(new OvershootInterpolator(3f)).start();
-                        if (arrastro) {
+                        if (arrastro && !arcoAbierto) {
                             soltar();
                         } else {
-                            abrir();
+                            tocar();
                         }
                         return true;
                     }
@@ -334,15 +358,29 @@ class BurbujaManos {
     private void soltar() {
         int ancho = srv.getResources().getDisplayMetrics().widthPixels;
         int alto = srv.getResources().getDisplayMetrics().heightPixels;
-        lp.x = 0;
-        lp.y = Math.max(0, Math.min(lp.y, alto / 3));
-        bx = 0;
-        by = lp.y;
-        prefs.edit().putInt("by2", by).apply();
-        try {
-            wm.updateViewLayout(raiz, lp);
-        } catch (Exception ignorada) {
-        }
+        int tam = (int) (PILDORA_W * d);
+        lado = (lp.x + tam / 2 < ancho / 2) ? 0 : 1;
+        bx = lado == 1 ? ancho - tam : 0;
+        by = Math.max(0, Math.min(lp.y, alto - tam));
+        prefs.edit().putInt("by2", by).putInt("lado", lado).apply();
+        final int x0 = lp.x;
+        final int y0 = lp.y;
+        android.animation.ValueAnimator a = android.animation.ValueAnimator.ofFloat(0f, 1f);
+        a.setDuration(220);
+        a.setInterpolator(new OvershootInterpolator(1.1f));
+        a.addUpdateListener(v -> {
+            if (!puesta || abierta || arcoAbierto) {
+                return;
+            }
+            float f = (Float) v.getAnimatedValue();
+            lp.x = x0 + (int) ((bx - x0) * f);
+            lp.y = y0 + (int) ((by - y0) * f);
+            try {
+                wm.updateViewLayout(raiz, lp);
+            } catch (Exception ignorada) {
+            }
+        });
+        a.start();
     }
 
     /** Colores de la pildora: cian normal, verde con respuesta nueva; las ondas corren mas rapido mientras Jarvis piensa. */
@@ -462,6 +500,9 @@ class BurbujaManos {
 
     private void mostrarPlegada() {
         panel.setVisibility(View.GONE);
+        arco.setVisibility(View.GONE);
+        arcoAbierto = false;
+        restablecerEsfera();
         pildora.setVisibility(View.VISIBLE);
         estiloCirculo();
         pildora.setAlpha(0f);
@@ -472,6 +513,8 @@ class BurbujaManos {
     }
 
     private void mostrarPanel() {
+        arcoAbierto = false;
+        arco.setVisibility(View.GONE);
         pildora.setVisibility(View.GONE);
         panel.setVisibility(View.VISIBLE);
         if (ultimo.isEmpty()) {
@@ -496,6 +539,172 @@ class BurbujaManos {
             hijo.setTranslationY(12 * d);
             hijo.animate().alpha(1f).translationY(0f).setStartDelay(90L + 55L * i).setDuration(280).start();
         }
+    }
+
+    // ---- El arco lateral (tocar la esfera) --------------------------------------
+
+    private int posX() {
+        int ancho = srv.getResources().getDisplayMetrics().widthPixels;
+        return lado == 1 ? ancho - (int) (PILDORA_W * d) : 0;
+    }
+
+    private void restablecerEsfera() {
+        FrameLayout.LayoutParams ls = (FrameLayout.LayoutParams) pildora.getLayoutParams();
+        if (ls.leftMargin != 0 || ls.topMargin != 0) {
+            ls.leftMargin = 0;
+            ls.topMargin = 0;
+            pildora.setLayoutParams(ls);
+        }
+    }
+
+    /** Toque en la esfera: con respuesta nueva o trabajando abre la barra; si no, abre el arco. */
+    private void tocar() {
+        if (arcoAbierto) {
+            cerrarArco(null);
+        } else if (pensando || nuevo) {
+            abrir();
+        } else {
+            abrirArco();
+        }
+    }
+
+    private void abrirArco() {
+        if (arcoAbierto || abierta || !puesta) {
+            return;
+        }
+        vibrar(12);
+        int ancho = srv.getResources().getDisplayMetrics().widthPixels;
+        int alto = srv.getResources().getDisplayMetrics().heightPixels;
+        int tam = (int) (PILDORA_W * d);
+        int w = (int) (BurbujaArco.ANCHO_DP * d);
+        int h = (int) (BurbujaArco.ALTO_DP * d);
+        boolean der = lado == 1;
+        int cyPant = Math.max(h / 2, Math.min(by + tam / 2, alto - h / 2));
+        by = cyPant - tam / 2;
+        arcoAbierto = true;
+        lp.width = w;
+        lp.height = h;
+        lp.gravity = Gravity.TOP | Gravity.LEFT;
+        lp.x = der ? ancho - w : 0;
+        lp.y = cyPant - h / 2;
+        lp.flags = FLAGS_ARCO;
+        FrameLayout.LayoutParams ls = (FrameLayout.LayoutParams) pildora.getLayoutParams();
+        ls.leftMargin = der ? w - tam : 0;
+        ls.topMargin = h / 2 - tam / 2;
+        pildora.setLayoutParams(ls);
+        arco.disponer(der, ls.leftMargin + tam / 2f, h / 2f);
+        arco.setVisibility(View.VISIBLE);
+        try {
+            wm.updateViewLayout(raiz, lp);
+        } catch (Exception ignorada) {
+        }
+        arco.mostrar();
+    }
+
+    /** Recoge el arco con animacion; despues corre «despues» (o deja solo la esfera). */
+    private void cerrarArco(final Runnable despues) {
+        if (!arcoAbierto) {
+            return;
+        }
+        arcoAbierto = false;
+        arco.ocultar(() -> {
+            if (!puesta) {
+                return;
+            }
+            arco.setVisibility(View.GONE);
+            restablecerEsfera();
+            if (despues != null) {
+                despues.run();
+            } else {
+                aplicar();
+            }
+        });
+    }
+
+    private void accionArco(int id) {
+        if (!arcoAbierto) {
+            return;
+        }
+        switch (id) {
+            case BurbujaArco.HABLAR:
+                cerrarArco(() -> {
+                    abrir();
+                    ui.postDelayed(this::escuchar, 280);
+                });
+                break;
+            case BurbujaArco.ESCRIBIR:
+                cerrarArco(() -> {
+                    abrir();
+                    ui.postDelayed(this::enfocarCampo, 380);
+                });
+                break;
+            case BurbujaArco.FOTO:
+                cerrarArco(() -> {
+                    aplicar();
+                    ui.postDelayed(this::pedirFoto, 350);
+                });
+                break;
+            case BurbujaArco.OCULTAR:
+                cerrarArco(() -> {
+                    aplicar();
+                    ocultarTemporal();
+                });
+                break;
+            case BurbujaArco.ABRIR:
+                cerrarArco(() -> {
+                    aplicar();
+                    abrirJarvis();
+                });
+                break;
+            default:
+                cerrarArco(null);
+                break;
+        }
+    }
+
+    private void enfocarCampo() {
+        if (!puesta || !abierta || campo == null) {
+            return;
+        }
+        campo.requestFocus();
+        try {
+            InputMethodManager m = (InputMethodManager) srv.getSystemService(Context.INPUT_METHOD_SERVICE);
+            if (m != null) {
+                m.showSoftInput(campo, InputMethodManager.SHOW_IMPLICIT);
+            }
+        } catch (Exception ignorada) {
+        }
+    }
+
+    /** Boton Foto: con la esfera sola en pantalla, Jarvis captura la pantalla (herramienta ver_pantalla con imagen) y la comenta. */
+    private void pedirFoto() {
+        if (!puesta || pensando || abierta || arcoAbierto) {
+            return;
+        }
+        voz.parar();
+        pensando = true;
+        ultimo = "";
+        estiloCirculo();
+        final int mi = ++peticion;
+        final String t = "Mira mi pantalla ahora mismo con una captura de imagen y ay\u00fadame con lo que veas. "
+                + "Si no sabes qu\u00e9 necesito, dime qu\u00e9 ves.";
+        new Thread(() -> llamar(t, mi), "burbuja-foto").start();
+    }
+
+    /** Boton Ocultar: quita la burbuja 10 minutos y vuelve sola. */
+    private void ocultarTemporal() {
+        ocultaHasta = System.currentTimeMillis() + OCULTA_MS;
+        ui.removeCallbacks(reaparecer);
+        ui.postDelayed(reaparecer, OCULTA_MS + 500);
+        try {
+            android.widget.Toast.makeText(srv, "Burbuja oculta 10 min. Vuelve sola.",
+                    android.widget.Toast.LENGTH_SHORT).show();
+        } catch (Exception ignorada) {
+        }
+        if (puesta) {
+            sacar();
+        }
+        sincronizarPalabra();
     }
 
     /** Vibracion corta de confirmacion. */
@@ -533,17 +742,22 @@ class BurbujaManos {
 
     /** Barra abierta: ancha, arriba y con foco (para el teclado). Plegada: circulo que no roba foco. */
     private void aplicar() {
+        if (arcoAbierto) {
+            return;
+        }
         int ancho = srv.getResources().getDisplayMetrics().widthPixels;
         if (abierta) {
             lp.width = (int) (ancho * 0.94f);
+            lp.height = WindowManager.LayoutParams.WRAP_CONTENT;
             lp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
             lp.x = 0;
             lp.y = (int) (36 * d);
             lp.flags = FLAGS_ABIERTA;
         } else {
             lp.width = WindowManager.LayoutParams.WRAP_CONTENT;
-            lp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
-            lp.x = 0;
+            lp.height = WindowManager.LayoutParams.WRAP_CONTENT;
+            lp.gravity = Gravity.TOP | Gravity.LEFT;
+            lp.x = posX();
             lp.y = by;
             lp.flags = FLAGS_PLEGADA;
         }
