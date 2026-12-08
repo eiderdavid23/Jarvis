@@ -1,0 +1,18 @@
+/* Ajustes planos (v1.82, solo web): una sola pantalla con secciones, como Jarvis-HRZ.
+   Las secciones ya no se pliegan ni abren ventana. Para volver atras: quitar sus 2 lineas de index.html. */
+body.ajp:not(.ajy-solo) #ajyLista .ajyCard:not([data-accion]) > .ajyCab { display: none; }
+body.ajp:not(.ajy-solo) #ajyLista .ajyCard:not([data-accion]) { border-radius: 20px; margin-bottom: 4px; }
+body.ajp:not(.ajy-solo) #ajyLista .ajyCard:not([data-accion]) > .ajyCuerpo { display: block; padding: 14px 16px 16px; }
+body.ajp:not(.ajy-solo) #ajyLista .ajyCuerpo .vistaAjuste > h3:first-child { display: none; }
+body.ajp #ajyLista .ajyCard[data-accion] { margin-bottom: 4px; }
+body.ajp #ajyLista .ajpTit {
+  margin: 22px 6px 10px; font-family: var(--hrz-hud, 'Orbitron', system-ui, sans-serif);
+  font-size: 12px; font-weight: 700; letter-spacing: .22em; text-transform: uppercase;
+  color: var(--hrz-dim, #8ba3ba);
+}
+body.ajp #ajyLista .ajpTit:first-child { margin-top: 4px; }
+body.ajy-solo #ajyLista .ajpTit { display: none; }
+body.ajp #ajyLista .ajpSalir { margin-top: 26px; }
+body.ajp #ajyLista > .ajyFila.salir {
+  min-height: 56px; border-radius: 20px; background: transparent; border: 1px solid rgba(255,93,108,.45);
+}
