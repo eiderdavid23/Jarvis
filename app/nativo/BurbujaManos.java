@@ -635,7 +635,7 @@ class BurbujaManos {
             case BurbujaArco.ESCRIBIR:
                 cerrarArco(() -> {
                     abrir();
-                    ui.postDelayed(this::enfocarCampo, 380);
+                    ui.postDelayed(this::enfocarCampo, 120);
                 });
                 break;
             case BurbujaArco.FOTO:

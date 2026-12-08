@@ -32,14 +32,14 @@ final class BurbujaArco extends FrameLayout {
 
     /** Tamano de la ventana mientras el arco esta abierto. */
     static final int ANCHO_DP = 190;
-    static final int ALTO_DP = 290;
+    static final int ALTO_DP = 220;
 
     private static final String[] ETIQUETA = {"Hablar", "Escribir", "Foto", "Ocultar", "Abrir", "Cerrar"};
     private static final int CIAN = Color.parseColor("#00E5FF");
     private static final int TEXTO = Color.parseColor("#E6F7FF");
     private static final float RADIO_DP = 100f;
-    private static final float ABERTURA = 82f;
-    private static final int N = 6;
+    private static final float ABERTURA = 32f;
+    private static final int N = 2;
 
     private final float d;
     private final Boton[] botones = new Boton[N];
