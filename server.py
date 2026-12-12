@@ -34,6 +34,7 @@ import web_api
 import hack_api
 import personajes_api
 import ordenes_api
+import aprendizaje_api
 import intruso_api
 import escalada_api
 import pasos_hack
@@ -2088,6 +2089,34 @@ def resumir_conversacion(resumen_previo, mensajes, proveedor, api_key):
     return texto.strip()[:MAX_RESUMEN]
 
 
+
+def llamar_ia_json(sistema, entrada, proveedor, api_key):
+    """Llamada corta que devuelve texto JSON (la usa el aprendizaje automatico)."""
+    if proveedor == 'groq':
+        resp = requests.post(
+            GROQ_URL,
+            headers={'Authorization': f'Bearer {api_key}', 'Content-Type': 'application/json'},
+            json={'model': GROQ_MODEL,
+                  'messages': [{'role': 'system', 'content': sistema}, {'role': 'user', 'content': entrada}],
+                  'temperature': 0.2, 'max_tokens': 600},
+            timeout=15)
+        resp.raise_for_status()
+        contar_uso('groq', resp)
+        return resp.json()['choices'][0]['message'].get('content') or ''
+    resp = requests.post(
+        url_gemini(GEMINI_MODEL_RESPALDO or GEMINI_MODEL),
+        params={'key': api_key},
+        json={'system_instruction': {'parts': [{'text': sistema}]},
+              'contents': [{'role': 'user', 'parts': [{'text': entrada}]}],
+              'generationConfig': {'temperature': 0.2, 'maxOutputTokens': 800,
+                                   'responseMimeType': 'application/json'}},
+        timeout=15)
+    resp.raise_for_status()
+    contar_uso('gemini', resp)
+    partes = resp.json()['candidates'][0]['content'].get('parts', [])
+    return ''.join(p.get('text', '') for p in partes)
+
+
 PROMPT_SEGURIDAD = """
 MODO SEGURIDAD ACTIVO. Aqui NO eres un asesor: eres el operador. Si el usuario dice "hackea", "escanea", "audita", "mira esta web" o "rompe esto", arrancas en ese mismo turno con huella_web. Nunca contestas con teoria cuando puedes contestar con una respuesta real de una herramienta.
 
@@ -2669,9 +2698,9 @@ def _chat_interno():
         texto_recuerdos = ''
         if recuerdos:
             texto_recuerdos = ' Datos importantes que ya sabes del usuario: ' + '; '.join(
-                f"{r['clave']}: {r['valor']}" for r in recuerdos) + '.'
+                f"{r['clave']}: {r['valor']}" for r in recuerdos)[-3500:] + '.'
 
-        texto_ordenes = '' if 'guardar_recuerdo' in _apagadas() else ordenes_api.texto(zona_horaria)
+        texto_ordenes = '' if 'guardar_recuerdo' in _apagadas() else ordenes_api.texto(zona_horaria, mensaje_usuario)
 
         nombre = (g.get('nombre') or '').split(' ')[0]
         texto_nombre = ''
@@ -2757,6 +2786,16 @@ def _chat_interno():
         supa.guardar_intercambio(chat_id, mensaje_guardado, respuesta)
         if era_nuevo:
             supa.renombrar_chat(chat_id, mensaje_usuario or ('📎 ' + adj['nombres'][0]))
+
+        if 'guardar_recuerdo' not in _apagadas() and not g.get('modo_seguridad') \
+                and aprendizaje_api.vale_la_pena(mensaje_usuario, len(historial)):
+            try:
+                _prov_ap = 'gemini' if 'gemini' in llaves else ('groq' if 'groq' in llaves else '')
+                if _prov_ap:
+                    aprendizaje_api.aprender(llamar_ia_json, _prov_ap, llaves[_prov_ap],
+                                             mensaje_usuario, respuesta, recuerdos)
+            except Exception as e:
+                print('[APRENDER] No pude aprender de este mensaje (el chat sigue normal):', e)
 
         total_sin_resumir = len(historial) + 2
         if datos and total_sin_resumir >= UMBRAL_RESUMEN:

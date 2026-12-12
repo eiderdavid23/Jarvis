@@ -4,6 +4,7 @@ from zoneinfo import ZoneInfo
 
 from flask import g
 
+import aprendizaje_api
 import supa
 
 TABLA = 'jarvis_ordenes'
@@ -62,7 +63,7 @@ def _dia(creado, zona):
         return creado[:10]
 
 
-def texto(zona):
+def texto(zona, mensaje=''):
     try:
         ordenes, diario = _filas('orden', 20), _filas('diario', 8)
     except Exception as e:
@@ -76,4 +77,14 @@ def texto(zona):
     if diario:
         t += (' DIARIO reciente (usalo con naturalidad; si ves algo pendiente, recuerdaselo): '
               + '; '.join(f"{_dia(d['creado'], zona)}: {d['texto']}" for d in reversed(diario))[:900] + '.')
+    if mensaje:
+        try:
+            rel = aprendizaje_api.recuerdos_relevantes(mensaje, {d['id'] for d in diario})
+        except Exception as e:
+            print('[APRENDER]', e)
+            rel = []
+        if rel:
+            t += (' RECUERDOS de otros dias que vienen al caso (usalos con naturalidad, como alguien que de verdad '
+                  'lo conoce; no los recites ni digas que los buscaste): '
+                  + '; '.join(f"{_dia(d['creado'], zona)}: {d['texto']}" for d in rel)[:1000] + '.')
     return t
