@@ -33,6 +33,7 @@ import rotacion_ia
 import web_api
 import hack_api
 import personajes_api
+import ordenes_api
 import intruso_api
 import escalada_api
 import pasos_hack
@@ -354,6 +355,7 @@ HERRAMIENTAS = [
             'required': ['contacto', 'texto']
         }
     },
+    *ordenes_api.HERRAMIENTAS,
     {
         'name': 'guardar_recuerdo',
         'description': (
@@ -668,7 +670,7 @@ def _paso_herramienta(nombre, argumentos):
 # (celular, PC, TV, recordatorios...) NO se repite: se reutiliza el resultado de la primera vez. ---
 HERR_CON_EFECTO = ('controlar_pantalla', 'controlar_pc', 'controlar_tv', 'encender_linterna', 'apagar_linterna',
                    'vibrar', 'guardar_recuerdo', 'olvidar_recuerdo', 'crear_recordatorio', 'borrar_recordatorio',
-                   'crear_tarea', 'cancelar_tarea', 'crear_trabajo', 'responder_notificacion') + conectores_api.CON_EFECTO
+                   'crear_tarea', 'cancelar_tarea', 'crear_trabajo', 'responder_notificacion') + ordenes_api.NOMBRES + conectores_api.CON_EFECTO
 ACCIONES_SOLO_LECTURA = ('capturar', 'esperar', 'bateria', 'estado')
 
 
@@ -812,6 +814,9 @@ def _ejecutar_herramienta(nombre, argumentos, acciones_frontend):
             return {'ok': True, 'porcentaje': bateria['porcentaje'], 'cargando': bateria['cargando']}
         return manos_api.accion('bateria', {})
 
+    if nombre in ordenes_api.NOMBRES:
+        return ordenes_api.herramienta(nombre, argumentos)
+
     if nombre == 'guardar_recuerdo':
         tema = (argumentos.get('tema') or '').strip()
         dato = (argumentos.get('dato') or '').strip()
@@ -926,7 +931,7 @@ HERRAMIENTA_AUDITAR = {
 
 # --- Panel Herramientas: grupos que el usuario puede apagar desde el sidebar ---
 GRUPOS_HERRAMIENTAS = {
-    'memoria': ('Memoria', ['guardar_recuerdo', 'olvidar_recuerdo']),
+    'memoria': ('Memoria', ['guardar_recuerdo', 'olvidar_recuerdo', *ordenes_api.NOMBRES]),
     'recordatorios': ('Recordatorios', ['crear_recordatorio', 'listar_recordatorios', 'borrar_recordatorio']),
     'tareas': ('Tareas automaticas', ['crear_tarea', 'listar_tareas', 'cancelar_tarea', 'crear_trabajo']),
     'web': ('Buscar en la web', ['buscar_web', 'leer_pagina']),
@@ -1920,7 +1925,7 @@ def generar_gemini(system_prompt, turnos, api_key, nivel='medio'):
 # Con plan de pago pon GROQ_TPM en .env (ej. 30000) y se manda todo completo.
 GROQ_TPM = int(os.environ.get('GROQ_TPM', '8000'))
 HERR_ESENCIALES_GROQ = ('buscar_web', 'leer_pagina', 'guardar_recuerdo', 'crear_recordatorio',
-                        'listar_recordatorios', 'abrir_url')
+                        'listar_recordatorios', 'abrir_url', 'guardar_orden', 'anotar_diario')
 HERR_CEL_GROQ = ('ver_pantalla', 'controlar_pantalla', 'encender_linterna', 'apagar_linterna',
                  'vibrar', 'consultar_bateria')
 
@@ -2664,6 +2669,8 @@ def _chat_interno():
             texto_recuerdos = ' Datos importantes que ya sabes del usuario: ' + '; '.join(
                 f"{r['clave']}: {r['valor']}" for r in recuerdos) + '.'
 
+        texto_ordenes = '' if 'guardar_recuerdo' in _apagadas() else ordenes_api.texto(zona_horaria)
+
         nombre = (g.get('nombre') or '').split(' ')[0]
         texto_nombre = ''
         if nombre:
@@ -2688,7 +2695,7 @@ def _chat_interno():
                             'Si controlar_pc dice que no hay PC conectado, explicalo con el tono de Jarvis (senor) y no insistas.'
                             if g.get('plataforma') == 'pc' else '')
         system_prompt = (SYSTEM_PROMPT_BASE + texto_capacidades() + texto_nombre + f' La fecha y hora ACTUAL es: {fecha_hora_str}.'
-                         + texto_recuerdos + texto_resumen + texto_archivos + texto_archivos_proy + texto_proyecto
+                         + texto_recuerdos + texto_ordenes + texto_resumen + texto_archivos + texto_archivos_proy + texto_proyecto
                          + texto_seguridad + texto_apagadas() + texto_avisos + texto_plataforma
                          + conocimiento_jarvis.texto_prompt(mensaje_usuario)
                          + personajes_api.texto(g.get('personaje')))
@@ -2696,7 +2703,7 @@ def _chat_interno():
         g.system_compacto = ((SYSTEM_PROMPT_BASE[:_i] if _i > 0 else SYSTEM_PROMPT_BASE[:1200]).strip()
                              + ' Usa las herramientas que tengas cuando corresponda; si te falta una, dilo en una frase.'
                              + texto_nombre + f' La fecha y hora ACTUAL es: {fecha_hora_str}.'
-                             + texto_recuerdos[:1500] + texto_resumen + texto_avisos
+                             + texto_recuerdos[:1500] + texto_ordenes + texto_resumen + texto_avisos
                              + personajes_api.texto(g.get('personaje')))
 
         g.pide_celular = pide_celular(mensaje_usuario)
