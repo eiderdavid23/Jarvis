@@ -2824,7 +2824,7 @@ def _chat_interno():
     except Exception as e:
         print('[ERROR] Excepcion inesperada en /chat:', e)
         traceback.print_exc()
-        return jsonify({'respuesta': 'Algo ha fallado de mi lado, señor.'}), 500
+        return jsonify({'respuesta': 'Algo ha fallado de mi lado, señor. [DEBUG: ' + type(e).__name__ + ': ' + str(e)[:300] + ']'}), 500  # TEMPORAL-DEBUG
 
     finally:
         guardar_uso_pendiente()
