@@ -94,8 +94,11 @@
     Array.prototype.forEach.call(nav.children, function (b) { b.classList.toggle('on', b.dataset.tab === act); });
   }
   new MutationObserver(function () {
-    /* Si algo entra al modo voz (boton de la esfera, orden hablada), se cierra el Panel. */
-    if (body.classList.contains('m-voz')) body.classList.remove('hrz-panel', 'hrz-voz');
+    /* Si algo entra al modo voz (boton de la esfera, orden hablada), se cierra el Panel.
+       Solo se toca el body si sobra alguna clase: si no, se dispara a si mismo y la app se congela. */
+    if (body.classList.contains('m-voz') && (body.classList.contains('hrz-panel') || body.classList.contains('hrz-voz'))) {
+      body.classList.remove('hrz-panel', 'hrz-voz');
+    }
     marcar();
   }).observe(body, { attributes: true, attributeFilter: ['class'] });
   marcar();
