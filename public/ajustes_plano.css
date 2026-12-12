@@ -1,18 +1,27 @@
-/* Ajustes planos (v1.82, solo web): una sola pantalla con secciones, como Jarvis-HRZ.
-   Las secciones ya no se pliegan ni abren ventana. Para volver atras: quitar sus 2 lineas de index.html. */
-body.ajp:not(.ajy-solo) #ajyLista .ajyCard:not([data-accion]) > .ajyCab { display: none; }
-body.ajp:not(.ajy-solo) #ajyLista .ajyCard:not([data-accion]) { border-radius: 20px; margin-bottom: 4px; }
-body.ajp:not(.ajy-solo) #ajyLista .ajyCard:not([data-accion]) > .ajyCuerpo { display: block; padding: 14px 16px 16px; }
+/* Ajustes por categorias: grupos compactos y una pantalla por seccion. */
+body.ajp:not(.ajy-solo) #ajyLista .ajyCard { margin: 0; border-radius: 0; box-shadow: none;
+  border: 0; border-bottom: 1px solid rgba(127,127,127,.16); background: rgba(127,127,127,.09); }
+body.ajp:not(.ajy-solo) #ajyLista .ajyCard.ajpPri { border-radius: 18px 18px 0 0; }
+body.ajp:not(.ajy-solo) #ajyLista .ajyCard.ajpUlt { border-radius: 0 0 18px 18px; border-bottom: 0; }
+body.ajp:not(.ajy-solo) #ajyLista .ajyCard.ajpPri.ajpUlt { border-radius: 18px; }
+body.ajp:not(.ajy-solo) #ajyLista .ajyCard > .ajyCab { min-height: 60px; padding: 10px 14px; }
+body.ajp:not(.ajy-solo) #ajyLista .ajyCard > .ajyCuerpo { display: none !important; }
+body.ajp:not(.ajy-solo) #ajyLista .ajpNo { display: none !important; }
+body.ajp #ajyLista .ajpTit { margin: 22px 8px 8px; font-size: 14px; font-weight: 600; color: var(--hrz-dim, #8ba3ba); }
+body.ajp #ajyLista .ajpBuscar { width: 100%; box-sizing: border-box; margin: 0 0 14px; padding: 12px 16px;
+  border-radius: 14px; border: 1px solid rgba(127,127,127,.22); background: rgba(127,127,127,.09);
+  color: inherit; font: inherit; font-size: 15px; }
+body.ajp #ajyLista .ajpBarra { display: none; align-items: center; gap: 12px; margin-bottom: 14px; }
+body.ajp #ajyLista .ajpVolver { border: 0; background: none; color: var(--pc, #00e5ff); font: inherit;
+  font-size: 16px; padding: 10px 6px; cursor: pointer; }
+body.ajp #ajyLista .ajpNombre { font-size: 18px; font-weight: 700; }
+body.ajp #ajyLista .ajpSalir { margin-top: 24px; }
+body.ajp #ajyLista > .ajyFila.salir { min-height: 52px; border-radius: 16px; background: transparent;
+  border: 1px solid rgba(255,93,108,.45); }
+body.ajp:not(.ajy-solo) #ajyLista.ajpDentro > :not(.ajpBarra):not(.ajpActiva) { display: none !important; }
+body.ajp:not(.ajy-solo) #ajyLista.ajpDentro > .ajpBarra { display: flex; }
+body.ajp:not(.ajy-solo) #ajyLista.ajpDentro > .ajpActiva { background: transparent; border: 0; }
+body.ajp:not(.ajy-solo) #ajyLista.ajpDentro > .ajpActiva > .ajyCab { display: none; }
+body.ajp:not(.ajy-solo) #ajyLista.ajpDentro > .ajpActiva > .ajyCuerpo { display: block !important; padding: 0; }
 body.ajp:not(.ajy-solo) #ajyLista .ajyCuerpo .vistaAjuste > h3:first-child { display: none; }
-body.ajp #ajyLista .ajyCard[data-accion] { margin-bottom: 4px; }
-body.ajp #ajyLista .ajpTit {
-  margin: 22px 6px 10px; font-family: var(--hrz-hud, 'Orbitron', system-ui, sans-serif);
-  font-size: 12px; font-weight: 700; letter-spacing: .22em; text-transform: uppercase;
-  color: var(--hrz-dim, #8ba3ba);
-}
-body.ajp #ajyLista .ajpTit:first-child { margin-top: 4px; }
-body.ajy-solo #ajyLista .ajpTit { display: none; }
-body.ajp #ajyLista .ajpSalir { margin-top: 26px; }
-body.ajp #ajyLista > .ajyFila.salir {
-  min-height: 56px; border-radius: 20px; background: transparent; border: 1px solid rgba(255,93,108,.45);
-}
+body.ajy-solo #ajyLista :is(.ajpTit, .ajpBuscar, .ajpBarra) { display: none; }

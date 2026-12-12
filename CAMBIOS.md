@@ -129,3 +129,4 @@
 - v1.86 (12 dic 2026): Ordenes permanentes y diario.
 - v1.87 (12 dic 2026): Controlar dispositivo: acciones simples directas en el celular (requiere APK nueva).
 - v1.88 (12 dic 2026): Las ordenes van a este celular sin preguntar el dispositivo (requiere APK nueva).
+- v1.90 (12 dic 2026): Ajustes por categorias con buscador.
