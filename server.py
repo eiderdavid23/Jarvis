@@ -2623,7 +2623,7 @@ def _chat_interno():
         g.narracion = request.headers.get('X-Narracion', '1') != '0'
         g.plataforma = request.headers.get('X-Plataforma', '').strip().lower()
         g.directo = request.headers.get('X-Directo') == '1'
-        g.equipo = manos_api._huella() or request.headers.get('X-Equipo', '')
+        g.equipo = manos_api._token_celular() or request.headers.get('X-Equipo', '')
         g.personaje = request.headers.get('X-Personaje', '').strip().lower()[:20]
         if not data.get('adjuntos'):
             orden_voz = funciones_voz.interpretar(mensaje_usuario, request.headers.get('X-Herramientas-Off', ''))
