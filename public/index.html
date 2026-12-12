@@ -1798,7 +1798,7 @@ if (SR) {
     if (vozActiva) {
       clearTimeout(silencioVoz);
       if (final.trim()) pendienteVoz = '';
-      else if (interino.trim()) { pendienteVoz = interino; silencioVoz = setTimeout(enviarPendienteVoz, 1000); }
+      else if (interino.trim()) { pendienteVoz = interino; silencioVoz = setTimeout(enviarPendienteVoz, 1900); }
     }
     if (final.trim()) {
       erroresVoz = 0;
@@ -2302,6 +2302,7 @@ pintarTema();
 <script src="/voz_fluida.js"></script>
 <script src="/personajes.js"></script>
 <script src="/voz_llamada.js"></script>
+<script src="/voz_viva.js"></script>
 <script src="/nativo.js"></script>
 <script src="/app_android.js"></script>
 <script src="/boton_app.js"></script>
