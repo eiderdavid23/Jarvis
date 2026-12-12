@@ -48,6 +48,15 @@ public class ManosPlugin extends Plugin {
     public void estado(PluginCall call) {
         JSObject r = new JSObject();
         r.put("servicio", ManosServicio.instancia != null);
+        try {
+            StringBuilder h = new StringBuilder();
+            for (byte x : java.security.MessageDigest.getInstance("SHA-256")
+                    .digest(prefs().getString("token", "").getBytes("UTF-8"))) {
+                h.append(String.format("%02x", x & 0xff));
+            }
+            r.put("equipo", h.toString());
+        } catch (Exception ignorada) {
+        }
         r.put("vinculado", !prefs().getString("token", "").isEmpty());
         r.put("auto", prefs().getBoolean("auto", false));
         r.put("burbuja", prefs().getBoolean("burbuja", true));

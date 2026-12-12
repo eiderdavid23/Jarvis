@@ -903,6 +903,7 @@ class BurbujaManos {
                 c.setRequestProperty("Content-Type", "application/json");
                 c.setRequestProperty("Authorization", "Bearer " + acceso);
                 c.setRequestProperty("X-Herramientas-Off", prefs.getString("herr_off", ""));
+                c.setRequestProperty("X-Manos-Token", prefs.getString("token", ""));
                 OutputStream o = c.getOutputStream();
                 o.write(b.toString().getBytes(StandardCharsets.UTF_8));
                 o.close();

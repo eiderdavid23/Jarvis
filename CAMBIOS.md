@@ -128,3 +128,4 @@
 - v1.85 (5 dic 2026): en Ajustes > Avisos de notificaciones, «Responder por voz a» tiene un interruptor «Todos mis contactos»: con él, Jarvis puede responder por WhatsApp a cualquier contacto (nunca a grupos) sin tener que elegirlos uno por uno; viene encendido por defecto; apagado, vale la lista de siempre. Requiere APK nueva y desplegar el servidor.
 - v1.86 (12 dic 2026): Ordenes permanentes y diario.
 - v1.87 (12 dic 2026): Controlar dispositivo: acciones simples directas en el celular (requiere APK nueva).
+- v1.88 (12 dic 2026): Las ordenes van a este celular sin preguntar el dispositivo (requiere APK nueva).

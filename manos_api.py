@@ -391,6 +391,13 @@ def _segundos_desde(fila):
 
 
 def _elegir(nombre=None, plataforma=None):
+    equipo = g.get('equipo') or ''
+    generico = (nombre or '').strip().lower() in ('', 'celular', 'mi celular', 'telefono', 'mi telefono', 'este')
+    if plataforma == 'android' and generico and re.fullmatch('[0-9a-f]{64}', equipo):
+        propio = supa._rest('GET', 'manos_dispositivos', {'select': 'id,nombre,plataforma,visto,ancho,alto',
+                                                        'token_hash': 'eq.' + equipo, 'limit': '1'})
+        if propio:
+            return propio[0], None
     filas = _listar()
     vivos = _filtrar(filas, nombre, plataforma)
     if not vivos and plataforma == 'android':

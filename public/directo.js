@@ -4,6 +4,8 @@
   var h = C && (C.PluginHeaders || []).filter(function (p) { return p.name === 'Manos'; })[0];
   if (!h || !h.methods.some(function (m) { return m.name === 'directo'; })) return;
   var original = window.fetch;
+  var equipo = '';
+  C.nativePromise('Manos', 'estado', {}).then(function (r) { equipo = r.equipo || ''; }).catch(function () {});
 
   async function ejecutar(texto) {
     var lineas = texto.split('\n');
@@ -26,7 +28,7 @@
   }
   window.fetch = function (url, op) {
     if (url !== '/chat' || !op) return original.apply(this, arguments);
-    op = Object.assign({}, op, { headers: Object.assign({}, op.headers, { 'X-Directo': '1' }) });
+    op = Object.assign({}, op, { headers: Object.assign({}, op.headers, { 'X-Directo': '1', 'X-Equipo': equipo }) });
     return original.call(this, url, op).then(function (r) {
       r.clone().text().then(ejecutar).catch(function () {});
       return r;
