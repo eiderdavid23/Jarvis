@@ -27,6 +27,24 @@ public class ManosPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void directo(final PluginCall call) {
+        final ManosServicio s = ManosServicio.instancia;
+        if (s == null) {
+            call.reject("active Jarvis en Accesibilidad");
+            return;
+        }
+        new Thread(() -> {
+            try {
+                String[] r = s.directo(call.getString("tipo", ""), call.getObject("args", new JSObject()));
+                if (r[0].equals("1")) call.resolve();
+                else call.reject(r[1]);
+            } catch (Exception e) {
+                call.reject(String.valueOf(e.getMessage()));
+            }
+        }).start();
+    }
+
+    @PluginMethod
     public void estado(PluginCall call) {
         JSObject r = new JSObject();
         r.put("servicio", ManosServicio.instancia != null);

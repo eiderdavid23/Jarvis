@@ -127,3 +127,4 @@
 - v1.84 (5 dic 2026): la burbuja flotante ya no abre una barra ancha arriba: la esfera se pega al borde izquierdo o derecho (se puede arrastrar) y, al tocarla, se abre un arco de botones hacia el centro (Hablar, Escribir, Foto, Ocultar, Abrir y Cerrar). Foto le manda a Jarvis una captura de la pantalla (Android 11 o superior; la imagen solo la entienden los modelos Gemini) y Ocultar quita la burbuja 10 minutos. Requiere APK nueva.
 - v1.85 (5 dic 2026): en Ajustes > Avisos de notificaciones, «Responder por voz a» tiene un interruptor «Todos mis contactos»: con él, Jarvis puede responder por WhatsApp a cualquier contacto (nunca a grupos) sin tener que elegirlos uno por uno; viene encendido por defecto; apagado, vale la lista de siempre. Requiere APK nueva y desplegar el servidor.
 - v1.86 (12 dic 2026): Ordenes permanentes y diario.
+- v1.87 (12 dic 2026): Controlar dispositivo: acciones simples directas en el celular (requiere APK nueva).

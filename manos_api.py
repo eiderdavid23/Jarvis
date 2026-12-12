@@ -510,6 +510,10 @@ def accion(tipo, args, nombre=None):
     limpio, err = validar(tipo, args)
     if err:
         return {'ok': False, 'error': err}
+    directas = ('linterna', 'vibrar', 'brillo', 'no_molestar', 'volumen', 'abrir_app', 'abrir_url', 'abrir_ajustes', 'llamar')
+    if not nombre and tipo in directas and g.get('directo'):
+        g.directas = g.get('directas', []) + [{'tipo': tipo, 'args': limpio}]
+        return {'ok': True, 'nota': 'Se ejecuta ahora mismo en este celular.'}
     try:
         disp, err = _elegir(nombre, 'android')
         if err:

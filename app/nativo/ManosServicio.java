@@ -1083,6 +1083,26 @@ public class ManosServicio extends AccessibilityService {
 
     // ---- Acciones ---------------------------------------------------------------
 
+    String[] directo(String tipo, JSONObject a) throws Exception {
+        switch (tipo) {
+            case "linterna": return linterna(a.optString("modo"));
+            case "vibrar": return vibrar(a.optInt("ms", 500));
+            case "brillo": return brillo(a.optInt("nivel", 50));
+            case "no_molestar": return noMolestar(a.optString("modo"));
+            case "volumen": return volumen(a);
+            case "abrir_app":
+            case "abrir_url":
+            case "abrir_ajustes":
+            case "llamar":
+                despertar();
+                if (!sinPreguntar(tipo, a) && !confirmar(describir(tipo, a))) {
+                    return err("usted rechazo la accion");
+                }
+                return ejecutar(tipo, a);
+            default: return err("accion no directa");
+        }
+    }
+
     private String[] ejecutar(String tipo, JSONObject a) throws Exception {
         switch (tipo) {
             case "capturar": {

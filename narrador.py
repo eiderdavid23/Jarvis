@@ -130,7 +130,7 @@ def _simple(texto):
 
 PLANTILLAS = {
     'ver_pantalla': _ver_pantalla,
-    'controlar_pantalla': _controlar,
+    'controlar_dispositivo': _controlar,
     'controlar_pc': _pc,
     'controlar_tv': _tv,
     'leer_archivo': _archivo,
