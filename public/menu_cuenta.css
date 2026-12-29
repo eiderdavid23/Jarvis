@@ -15,3 +15,8 @@
 .mmPie { padding: 6px 0 4px; }
 #mmTodo { width: 100%; height: 46px; border-radius: 14px; border: 1px solid rgba(255,107,107,.45); background: transparent; color: var(--rojo); font: inherit; font-size: 14.5px; font-weight: 600; cursor: pointer; }
 #mmTodo[hidden] { display: none; }
+
+.mmBuscar { width: 100%; box-sizing: border-box; height: 44px; margin-top: 8px; padding: 0 14px; border-radius: 14px; border: 1px solid var(--aj-borde, var(--linea)); background: var(--aj-card, transparent); color: var(--aj-texto, var(--texto)); font: inherit; }
+.mmBuscar[hidden] { display: none; }
+.mmEstante summary { display: flex; justify-content: space-between; padding: 14px 4px; cursor: pointer; list-style: none; font-weight: 600; color: var(--aj-texto, var(--texto)); }
+.mmEstante summary i { font-style: normal; color: var(--aj-suave, var(--suave)); }

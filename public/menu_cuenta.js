@@ -28,17 +28,66 @@
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; });
   }
-  function pintar(filas) {
-    if (!filas.length) {
+  /* ---------- Biblioteca: los recuerdos ordenados por estantes, con buscador ---------- */
+  var ESTANTES = [
+    ['👤 Sobre usted', /nombre|apodo|edad|cumple|pais|ciudad|vive|direccion|telefono|correo/],
+    ['👨‍👩‍👧 Personas', /mama|papa|herman|novi|espos|hij|amig|famili|pareja|contacto|mascota|perro|gato/],
+    ['❤️ Gustos', /gust|favorit|prefer|musica|cancion|artista|comida|pelicula|serie|juego|color|deporte|equipo/],
+    ['💼 Trabajo y estudio', /trabaj|estudi|proyecto|empresa|colegio|universidad|curso|carrera|cliente/],
+    ['📅 Rutinas y metas', /rutina|horario|meta|objetivo|habito|gimnasio|despierta|duerme/],
+    ['📦 Otros', /./]
+  ];
+  var todas = [], abiertos = {};
+  var buscador = document.createElement('input');
+  buscador.type = 'search';
+  buscador.className = 'mmBuscar';
+  buscador.placeholder = 'Buscar en su biblioteca…';
+  lista.parentNode.insertBefore(buscador, lista);
+  buscador.addEventListener('input', dibujar);
+
+  function plano(s) {
+    return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/_/g, ' ');
+  }
+  function estante(f) {
+    /* primero manda el tema; si no dice nada, se mira el dato */
+    var textos = [plano(f.clave), plano(f.valor)];
+    for (var t = 0; t < textos.length; t++) {
+      for (var i = 0; i < ESTANTES.length - 1; i++) {
+        if (ESTANTES[i][1].test(textos[t])) return i;
+      }
+    }
+    return ESTANTES.length - 1;
+  }
+  function fila(f) {
+    return '<div class="mmFila"><div class="mmTxt"><b>' + esc(String(f.clave).replace(/_/g, ' ')) + '</b><span>' + esc(f.valor) + '</span></div>'
+      + '<button class="mmDel" data-clave="' + esc(f.clave) + '" aria-label="Borrar">&times;</button></div>';
+  }
+  function dibujar() {
+    buscador.hidden = !todas.length;
+    btnTodo.hidden = !todas.length;
+    if (!todas.length) {
       lista.innerHTML = '<div class="mmVacio">Aún no recuerdo nada de usted. Cuénteme algo en un chat y lo guardaré.</div>';
-      btnTodo.hidden = true;
       return;
     }
-    lista.innerHTML = filas.map(function (f) {
-      return '<div class="mmFila"><div class="mmTxt"><b>' + esc(String(f.clave).replace(/_/g, ' ')) + '</b><span>' + esc(f.valor) + '</span></div>'
-        + '<button class="mmDel" data-clave="' + esc(f.clave) + '" aria-label="Borrar">&times;</button></div>';
+    var q = plano(buscador.value).trim();
+    var grupos = ESTANTES.map(function () { return []; });
+    todas.forEach(function (f) {
+      if (!q || (plano(f.clave) + ' ' + plano(f.valor)).indexOf(q) >= 0) grupos[estante(f)].push(f);
+    });
+    var html = grupos.map(function (g, i) {
+      if (!g.length) return '';
+      return '<details class="mmEstante" data-i="' + i + '"' + (q || abiertos[i] ? ' open' : '') + '><summary>' + ESTANTES[i][0]
+        + '<i>' + g.length + '</i></summary>' + g.map(fila).join('') + '</details>';
     }).join('');
-    btnTodo.hidden = false;
+    lista.innerHTML = html || '<div class="mmVacio">No encontré nada con esa búsqueda.</div>';
+  }
+  lista.addEventListener('click', function (e) {
+    var t = e.target.closest('summary');
+    if (t) abiertos[t.parentNode.dataset.i] = !t.parentNode.open;
+  });
+  function pintar(filas) {
+    todas = filas;
+    dibujar();
   }
   function cargar() {
     reiniciarTodo();
@@ -55,10 +104,8 @@
   lista.addEventListener('click', function (e) {
     var b = e.target.closest('.mmDel');
     if (!b) return;
-    var fila = b.closest('.mmFila');
     borrar({ clave: b.dataset.clave }).then(function () {
-      fila.remove();
-      if (!lista.querySelector('.mmFila')) pintar([]);
+      pintar(todas.filter(function (f) { return f.clave !== b.dataset.clave; }));
     }).catch(cargar);
   });
 
