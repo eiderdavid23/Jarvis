@@ -30,7 +30,7 @@
   card.innerHTML =
     '<h3 class="hrzTitulo">Avisos de batería</h3>' +
     '<div class="bFila"><div class="bTxt"><b>Notificación y voz</b>' +
-    'Al bajar a 20, 15, 10, 5 y 3 %, y al conectar o desconectar el cargador.</div>' +
+    'Al bajar a 20, 15, 10, 5, 3, 2 y 1 %, y al conectar el cargador.</div>' +
     '<button type="button" class="bSw" role="switch" aria-checked="false" aria-label="Avisos de batería"></button></div>' +
     '<div class="bPie"><span class="bEst">…</span><button type="button" class="bProbar">PROBAR AVISO</button></div>';
   var pronto = panel.querySelector('.hrzPronto');

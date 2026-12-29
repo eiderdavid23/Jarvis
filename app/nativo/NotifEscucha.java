@@ -141,6 +141,10 @@ public class NotifEscucha extends NotificationListenerService {
     private static final long MAX_LOTE = 15000L;       // espera maxima desde el primer mensaje del lote
     private static final long MAX_VOZ = 45000L;        // si la voz esta ocupada, se sigue juntando hasta aqui
     private static final int MAX_EN_LOTE = 20;         // mensajes que se leen completos en un solo aviso
+    private static final long ESPERA_PERSONA = 60000L; // minimo entre dos avisos de la misma persona
+
+    /** Por persona: cuando se dijo su ultimo aviso (se usa dentro de synchronized (lotes)). */
+    private static final HashMap<String, Long> avisados = new HashMap<String, Long>();
 
     private static final Handler mano = new Handler(Looper.getMainLooper());
     private static final LinkedHashMap<String, Lote> lotes = new LinkedHashMap<String, Lote>();
@@ -194,11 +198,17 @@ public class NotifEscucha extends NotificationListenerService {
         long ahora = System.currentTimeMillis();
         synchronized (lotes) {
             if (lotes.get(l.clave) != l) return;
+            Long antes = avisados.get(l.clave);
+            if (antes != null && ahora - antes < ESPERA_PERSONA) {
+                programar(l, ESPERA_PERSONA - (ahora - antes)); // ya se aviso hace poco: se juntan en silencio
+                return;
+            }
             if (voz.ocupada() && ahora - l.primero < MAX_VOZ) {
                 programar(l, 1500L); // la voz esta diciendo otro aviso: se siguen juntando mensajes
                 return;
             }
             lotes.remove(l.clave);
+            avisados.put(l.clave, ahora);
         }
         voz.decir(fraseLote(l.trato, l.modo, l.app, l.quien, l.textos, l.total));
     }

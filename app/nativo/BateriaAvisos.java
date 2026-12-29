@@ -17,13 +17,14 @@ import android.os.Build;
 
 /**
  * Avisos de bateria con notificacion propia (canal de importancia alta) y voz.
- * Avisa una sola vez al bajar de 20, 15, 10, 5 y 3 %, al conectar/desconectar el cargador y al llegar a carga completa.
+ * Avisa una sola vez al bajar de 20, 15, 10, 5 y 3 %, al conectar el cargador (como maximo cada 5 s) y al llegar a carga completa.
  * El receptor vive mientras viva el proceso de la app (lo arrancan NotifEscucha, EscuchaServicio y la pagina).
  */
 final class BateriaAvisos {
     static final String CANAL = "jarvis_alertas";
     private static final int ID = 7301;
-    private static final int[] UMBRALES = {20, 15, 10, 5, 3};
+    private static final int[] UMBRALES = {20, 15, 10, 5, 3, 2, 1};
+    private static final long ESPERA_CARGADOR = 5000L; // minimo entre dos avisos de cargador conectado
     private static BroadcastReceiver rx;
     private static Context app;
 
@@ -73,14 +74,21 @@ final class BateriaAvisos {
         e.putInt("bat_enchufado", enchufado ? 1 : 0);
         if (pct < 95) e.putBoolean("bat_llena", false);
 
-        if (antes != -1 && antes != (enchufado ? 1 : 0)) {
-            if (enchufado) {
-                e.putInt("bat_ultimo", 101);
+        // Solo se avisa al CONECTAR, y no se repite si se conecta y desconecta seguido.
+        if (antes == 0 && enchufado) {
+            long ahora = System.currentTimeMillis();
+            if (ahora - p.getLong("bat_t_cargador", 0L) >= ESPERA_CARGADOR) {
+                e.putLong("bat_t_cargador", ahora);
                 avisar("Cargador conectado", trato + ", el cargador está conectado. La batería está al " + pct + " por ciento.");
-            } else {
-                e.putBoolean("bat_llena", false);
-                avisar("Cargador desconectado", trato + ", se ha desconectado el cargador. La batería está al " + pct + " por ciento.");
             }
+        }
+        if (!enchufado) e.putBoolean("bat_llena", false);
+
+        // Los avisos de bateria baja solo se reinician si la carga de verdad subio.
+        int ultimo = p.getInt("bat_ultimo", 101);
+        if (pct > 20 || (ultimo <= 20 && pct > ultimo + 2)) {
+            ultimo = 101;
+            e.putInt("bat_ultimo", ultimo);
         }
 
         if (enchufado) {
@@ -89,28 +97,29 @@ final class BateriaAvisos {
                 e.putBoolean("bat_llena", true);
                 avisar("Carga completa", trato + ", la batería está completamente cargada.");
             }
-        } else if (pct > 20) {
-            e.putInt("bat_ultimo", 101);
-        } else if (pct > 0) {
-            int ultimo = p.getInt("bat_ultimo", 101);
+        } else if (pct > 0 && pct <= 20) {
             int t = -1;
             for (int u : UMBRALES) {
                 if (pct <= u) t = u; // el umbral mas bajo que ya se cruzo
             }
             if (t != -1 && t < ultimo) {
                 e.putInt("bat_ultimo", t);
-                String frase;
-                if (pct <= 5) {
-                    frase = trato + ", la batería está al " + pct + " por ciento. Queda muy poca, conecte el cargador.";
-                } else if (pct <= 10) {
-                    frase = trato + ", la batería ha bajado al " + pct + " por ciento. Conecte el cargador pronto.";
-                } else {
-                    frase = trato + ", la batería ha bajado al " + pct + " por ciento.";
-                }
+                String frase = fraseBaja(trato, pct);
                 avisar("Batería al " + pct + " %", frase);
             }
         }
         e.apply();
+    }
+
+    /** Cuanto menos bateria queda, mas urgente suena. */
+    private static String fraseBaja(String trato, int pct) {
+        String nivel = trato + ", su teléfono está al " + pct + " por ciento. ";
+        if (pct <= 2) return nivel + "Se va a apagar en cualquier momento. ¡Conéctelo ya!";
+        if (pct <= 3) return nivel + "Está a punto de apagarse, conecte el cargador ahora mismo.";
+        if (pct <= 5) return nivel + "Conecte su teléfono, se va a apagar.";
+        if (pct <= 10) return nivel + "Queda muy poca batería, conecte el cargador pronto.";
+        if (pct <= 15) return nivel + "Le recomiendo conectar el cargador.";
+        return nivel + "La batería está baja.";
     }
 
     /** Publica la notificacion y, si los avisos con voz estan activos, la dice en voz alta. */
@@ -184,7 +193,7 @@ final class BateriaAvisos {
         int pct = nivel(c);
         if (pct < 0 || app == null) return -1;
         String trato = prefs().getString("trato", "Señor");
-        avisar("Batería al " + pct + " %", trato + ", la batería ha bajado al " + pct + " por ciento.");
+        avisar("Batería al " + pct + " %", fraseBaja(trato, pct));
         return pct;
     }
 }
