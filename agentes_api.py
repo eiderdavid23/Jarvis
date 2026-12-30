@@ -100,7 +100,7 @@ def _permitido(usuario_id):
 
 @bp.route('/agentes/latido', methods=['POST'])
 def latido():
-    secreto = os.environ.get('LATIDO_SECRETO', '')
+    secreto = _db('GET', '/rest/v1/agentes_reloj', {'select': 'secreto'})[0]['secreto']
     if not secreto or request.headers.get('X-Latido') != secreto:
         return jsonify({'error': 'no autorizado'}), 401
     for a in _db('GET', '/rest/v1/agentes', {'activo': 'is.true', 'select': '*', 'order': 'ultima_fecha.asc.nullsfirst'}):
