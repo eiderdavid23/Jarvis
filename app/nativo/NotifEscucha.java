@@ -137,11 +137,11 @@ public class NotifEscucha extends NotificationListenerService {
 
     // ---------- v1.82: mensajes seguidos de una persona = un solo aviso ----------
 
-    private static final long SILENCIO_LOTE = 2000L;   // sin mensajes nuevos durante este tiempo -> se dice
+    private static final long SILENCIO_LOTE = 800L;   // sin mensajes nuevos durante este tiempo -> se dice
     private static final long MAX_LOTE = 15000L;       // espera maxima desde el primer mensaje del lote
     private static final long MAX_VOZ = 45000L;        // si la voz esta ocupada, se sigue juntando hasta aqui
     private static final int MAX_EN_LOTE = 20;         // mensajes que se leen completos en un solo aviso
-    private static final long ESPERA_PERSONA = 60000L; // minimo entre dos avisos de la misma persona
+    private static final long ESPERA_PERSONA = 15000L; // minimo entre dos avisos de la misma persona
 
     /** Por persona: cuando se dijo su ultimo aviso (se usa dentro de synchronized (lotes)). */
     private static final HashMap<String, Long> avisados = new HashMap<String, Long>();
@@ -162,6 +162,7 @@ public class NotifEscucha extends NotificationListenerService {
     /** Guarda el mensaje en el lote de esa persona; el aviso sale cuando dejan de llegar o cuando la voz queda libre. */
     private static void juntar(Context cx, String clave, String trato, String modo,
                                String app, String quien, String texto, long ahora) {
+        AvisosVoz.despertar(cx);
         synchronized (lotes) {
             Lote l = lotes.get(clave);
             if (l == null) {

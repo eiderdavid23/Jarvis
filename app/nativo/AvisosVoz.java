@@ -22,6 +22,22 @@ final class AvisosVoz {
     private boolean ocupado = false;
     private long desde = 0L;
 
+    private static android.os.PowerManager.WakeLock candado;
+
+    /** Mantiene despierto el procesador (no la pantalla) hasta 60 s para poder hablar. */
+    static synchronized void despertar(Context c) {
+        try {
+            if (candado == null) {
+                android.os.PowerManager pm = (android.os.PowerManager)
+                        c.getApplicationContext().getSystemService(Context.POWER_SERVICE);
+                candado = pm.newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "jarvis:aviso");
+                candado.setReferenceCounted(false);
+            }
+            candado.acquire(60000L);
+        } catch (Throwable ignorada) {
+        }
+    }
+
     static synchronized AvisosVoz de(Context cx) {
         if (uno == null) uno = new AvisosVoz(cx.getApplicationContext());
         return uno;
@@ -40,6 +56,7 @@ final class AvisosVoz {
     /** Dice el texto en voz alta. Si ya esta diciendo otro aviso, lo deja en cola (maximo 5). */
     synchronized void decir(String texto) {
         if (texto == null || texto.trim().isEmpty()) return;
+        despertar(cx);
         if (ocupado && System.currentTimeMillis() - desde > MAX_OCUPADO) ocupado = false;
         if (ocupado) {
             if (cola.size() < MAX_COLA) cola.add(texto);
@@ -65,6 +82,7 @@ final class AvisosVoz {
     /** Devuelve true si empezo a hablar (si el texto no tiene nada que leer, lo salta). */
     private boolean empezar(String texto) {
         if (!texto.matches("(?s).*[\\p{L}\\p{N}].*")) return false;
+        despertar(cx);
         ocupado = true;
         desde = System.currentTimeMillis();
         final String t = texto;
