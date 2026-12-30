@@ -4,7 +4,6 @@ Toma las de hacking de pasos_hack y agrega las del resto de dominios.
 No ejecuta nada: solo describe lo que ya paso.
 """
 import re
-import pasos_hack as H
 
 MAX = 70
 
@@ -219,7 +218,7 @@ def _auto(nombre, a, r):
 
 
 def tiene(nombre):
-    return nombre in PLANTILLAS or nombre in INDICE or H.tiene(nombre)
+    return nombre in PLANTILLAS or nombre in INDICE
 
 
 def narrar(nombre, argumentos, resultado):
@@ -228,8 +227,6 @@ def narrar(nombre, argumentos, resultado):
         f = PLANTILLAS.get(nombre)
         if f:
             return [x for x in f(argumentos or {}, resultado if isinstance(resultado, dict) else {}) if x][:3]
-        if H.tiene(nombre):
-            return H.narrar(nombre, argumentos, resultado)
         return _auto(nombre, argumentos, resultado)
     except Exception:
         return [str(nombre)]
