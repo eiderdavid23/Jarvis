@@ -13,33 +13,35 @@
 })();
 </script>
 <style>
-:root { --fondo: #080c13; --panel: #0e1520; --linea: rgba(150,190,212,.18); --texto: #e9f0f4; --suave: #8c9faa; --cian: #3cd9f2; }
-[data-tema="claro"] { --fondo: #f3f5f7; --panel: #fff; --linea: rgba(16,42,58,.16); --texto: #13242d; --suave: #5d727d; --cian: #0a7d98; }
-* { box-sizing: border-box; }
-body { margin: 0 auto; padding: 16px; max-width: 760px; background: var(--fondo); color: var(--texto); font: 15px/1.4 system-ui, sans-serif; }
-h1 { font-family: 'Newsreader', Georgia, serif; font-weight: 500; font-size: 22px; margin: 0 0 8px; }
-button { padding: 4px 10px; border-radius: 10px; border: 1px solid var(--linea); background: var(--panel); color: var(--suave); font: inherit; cursor: pointer; }
-button.prim { background: var(--cian); color: #04131a; border: 0; font-weight: 600; padding: 9px 16px; }
-textarea { width: 100%; min-height: 84px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--linea); background: var(--panel); color: var(--texto); font: inherit; resize: vertical; margin-bottom: 8px; }
-.nuevo { margin: 12px 0 18px; }
-.fila { display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px; margin-bottom: 8px; border: 1px solid var(--linea); border-radius: 10px; background: var(--panel); }
-.cuerpo { flex: 1; min-width: 0; word-break: break-word; }
-.cuerpo small { display: block; color: var(--suave); margin-top: 2px; }
-.pasos { margin: 6px 0 0; padding-left: 16px; color: var(--suave); font-size: 13px; }
-.resultado { margin-top: 6px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--linea); font-size: 14px; white-space: pre-wrap; }
-.est { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 99px; border: 1px solid var(--linea); font-size: 12px; color: var(--suave); }
-.est.pendiente, .est.en_curso { color: var(--cian); border-color: var(--cian); }
-.est.fallido { color: #ff7a7a; border-color: #ff7a7a; }
-.msg { color: var(--suave); }
+:root{--f:#070b11;--p:#0e1620;--l:rgba(150,190,212,.14);--t:#eaf2f6;--s:#8a9eab;--c:#3cd9f2}
+[data-tema="claro"]{--f:#f3f6f8;--p:#fff;--l:rgba(16,42,58,.12);--t:#12222c;--s:#5a707c;--c:#0a7d98}
+*{box-sizing:border-box}body{margin:0 auto;max-width:640px;padding:16px 16px 40px;background:var(--f);color:var(--t);font:15px/1.45 system-ui,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+.nuevo{background:var(--p);border:1px solid var(--l);border-radius:20px;padding:12px;margin-bottom:16px}
+textarea{width:100%;min-height:54px;border:0;outline:0;resize:none;background:none;color:var(--t);font:inherit}
+.prim{display:block;margin-left:auto;min-height:44px;padding:0 20px;border:0;border-radius:999px;background:var(--c);color:#04131a;font-weight:600}
+.tabs{display:flex;gap:4px;padding:4px;border-radius:999px;background:var(--p);border:1px solid var(--l);margin-bottom:12px}
+.tabs button{flex:1;min-height:38px;border:0;border-radius:999px;background:none;color:var(--s)}
+.tabs button.on{background:rgba(60,217,242,.14);color:var(--c);font-weight:600}
+.item{background:var(--p);border:1px solid var(--l);border-radius:18px;margin-bottom:10px;--e:var(--s)}
+.item.en_curso{--e:var(--c)}.item.pendiente{--e:#e9b949}.item.hecho{--e:#35c878}.item.fallido{--e:#ff6f6f}
+.cab{display:flex;align-items:center;gap:12px;width:100%;padding:14px;border:0;background:none;text-align:left}
+.punto{width:10px;height:10px;flex-shrink:0;border-radius:50%;background:var(--e);box-shadow:0 0 10px var(--e)}
+.txt{flex:1;min-width:0}.txt b,.txt small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.txt small{color:var(--s);font-size:13px}
+.det{padding:0 14px 14px;overflow-wrap:anywhere}
+.det p{margin:0 0 10px;color:var(--s);font-size:13px}
+.det ul{list-style:none;margin:0 0 10px;padding:0 0 0 12px;border-left:2px solid var(--l);font-size:13px;color:var(--s)}
+.res{white-space:pre-wrap;max-height:45vh;overflow:auto;border-top:1px solid var(--l);padding-top:10px;font-size:14px}
+.acc{margin-top:10px;min-height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--l);background:none;color:var(--s)}
+.msg{color:var(--s);text-align:center;padding:24px 0}
 </style>
 </head>
 <body>
-<h1>Trabajos en segundo plano</h1>
-<p class="msg">Déjale una tarea larga y sigue con lo tuyo. Jarvis la hace por etapas mientras esta pestaña de Jarvis siga abierta (puede estar oculta). También puedes decirle por chat: «hazlo en segundo plano».</p>
 <div class="nuevo">
-  <textarea id="instr" maxlength="1500" placeholder="Ej: Busca los 5 mejores celulares de 2026 por menos de 1 millón y hazme un resumen con pros y contras."></textarea>
-  <button id="dejar" class="prim" type="button">Dejar trabajo</button>
+  <textarea id="instr" maxlength="1500" aria-label="Nuevo trabajo" placeholder="¿Qué quiere que haga un agente?"></textarea>
+  <button id="dejar" class="prim" type="button">Asignar</button>
 </div>
+<div class="tabs" id="tabs"><button type="button" data-f="activos" class="on">Activos</button><button type="button" data-f="listos">Terminados</button></div>
 <div id="lista"><p class="msg">Cargando…</p></div>
 <script>
 (function () {
@@ -91,36 +93,55 @@ textarea { width: 100%; min-height: 84px; padding: 10px 12px; border-radius: 10p
     var l = $('lista'); l.textContent = '';
     var p = document.createElement('p'); p.className = 'msg'; p.textContent = t; l.appendChild(p);
   }
-  function pintar(items) {
+  var filtro = 'activos', todos = [], abierto = null, firma = '';
+  function nodo(tag, cls, txt) {
+    var e = document.createElement(tag); if (cls) e.className = cls; if (txt) e.textContent = txt; return e;
+  }
+  function activo(it) { return it.estado === 'pendiente' || it.estado === 'en_curso'; }
+  function pintar() {
     var l = $('lista'); l.textContent = '';
-    if (!items.length) return mensaje('Todavía no hay trabajos.');
+    var items = todos.filter(function (it) { return (filtro === 'activos') === activo(it); });
+    if (!items.length) return mensaje(filtro === 'activos' ? 'Sus agentes están libres.' : 'Aún no hay trabajos terminados.');
     items.forEach(function (it) {
-      var fila = document.createElement('div'); fila.className = 'fila';
-      var c = document.createElement('div'); c.className = 'cuerpo';
-      var t = document.createElement('strong'); t.textContent = it.titulo;
-      var e = document.createElement('span'); e.className = 'est ' + it.estado; e.textContent = ETIQ[it.estado] || it.estado;
-      c.appendChild(t); c.appendChild(e);
-      var i = document.createElement('small'); i.textContent = it.instruccion; c.appendChild(i);
-      if (it.dispositivo) { var dv = document.createElement('small'); dv.textContent = 'En: ' + it.dispositivo; c.appendChild(dv); }
-      var pasos = (it.pasos || []).slice(-5);
-      if (pasos.length) {
-        var ol = document.createElement('ul'); ol.className = 'pasos';
-        pasos.forEach(function (p) { var li = document.createElement('li'); li.textContent = p.texto; ol.appendChild(li); });
-        c.appendChild(ol);
+      var c = nodo('div', 'item ' + it.estado), cab = nodo('button', 'cab'), txt = nodo('span', 'txt');
+      cab.type = 'button'; cab.setAttribute('aria-expanded', abierto === it.id);
+      txt.appendChild(nodo('b', '', it.titulo));
+      var ps = it.pasos || [];
+      txt.appendChild(nodo('small', '', ETIQ[it.estado] + (activo(it) && ps.length ? ' · ' + ps[ps.length - 1].texto : '')));
+      cab.appendChild(nodo('span', 'punto')); cab.appendChild(txt); cab.appendChild(nodo('span', '', abierto === it.id ? '−' : '+'));
+      cab.addEventListener('click', function () { abierto = abierto === it.id ? null : it.id; pintar(); });
+      c.appendChild(cab);
+      if (abierto === it.id) {
+        var d = nodo('div', 'det');
+        d.appendChild(nodo('p', '', it.instruccion + (it.dispositivo ? ' (en ' + it.dispositivo + ')' : '')));
+        if (ps.length) {
+          var ul = nodo('ul'); ps.slice(-5).forEach(function (p) { ul.appendChild(nodo('li', '', p.texto)); }); d.appendChild(ul);
+        }
+        if (it.resultado) d.appendChild(nodo('div', 'res', it.resultado));
+        var b = nodo('button', 'acc', activo(it) ? 'Cancelar trabajo' : 'Borrar');
+        b.type = 'button';
+        b.addEventListener('click', function () {
+          (activo(it) ? api('/trabajos/' + it.id + '/cancelar', 'POST') : api('/trabajos/' + it.id, 'DELETE'))
+            .then(function () { firma = ''; return cargar(); }).catch(function (x) { firma = ''; mensaje(x.message); });
+        });
+        d.appendChild(b); c.appendChild(d);
       }
-      if (it.resultado) { var r = document.createElement('div'); r.className = 'resultado'; r.textContent = it.resultado; c.appendChild(r); }
-      var activo = it.estado === 'pendiente' || it.estado === 'en_curso';
-      var b = document.createElement('button'); b.type = 'button';
-      b.textContent = activo ? 'Cancelar' : '✕';
-      b.setAttribute('aria-label', activo ? 'Cancelar' : 'Borrar');
-      b.addEventListener('click', function () {
-        (activo ? api('/trabajos/' + it.id + '/cancelar', 'POST') : api('/trabajos/' + it.id, 'DELETE'))
-          .then(cargar).catch(function (x) { mensaje(x.message); });
-      });
-      fila.appendChild(c); fila.appendChild(b); l.appendChild(fila);
+      l.appendChild(c);
     });
   }
-  function cargar() { return api('/trabajos').then(function (d) { pintar(d.trabajos || []); }).catch(function (x) { mensaje(x.message); }); }
+  function cargar() {
+    return api('/trabajos').then(function (d) {
+      var n = JSON.stringify(d.trabajos || []);
+      if (n === firma) return;
+      firma = n; todos = d.trabajos || []; pintar();
+    }).catch(function (x) { firma = ''; mensaje(x.message); });
+  }
+  $('tabs').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    filtro = b.dataset.f;
+    [].forEach.call(this.children, function (x) { x.classList.toggle('on', x === b); });
+    pintar();
+  });
 
   $('dejar').addEventListener('click', function () {
     var txt = $('instr').value.trim();
@@ -129,7 +150,7 @@ textarea { width: 100%; min-height: 84px; padding: 10px 12px; border-radius: 10p
     api('/trabajos', 'POST', { instruccion: txt }).then(function () {
       $('instr').value = '';
       try { if (window.parent && window.parent.jarvisTrabajos) window.parent.jarvisTrabajos.recargar(); } catch (e) {}
-      return cargar();
+      firma = ''; return cargar();
     }).catch(function (x) { mensaje(x.message); }).then(function () { $('dejar').disabled = false; });
   });
 

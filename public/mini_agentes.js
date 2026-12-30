@@ -12,16 +12,15 @@
   var css = document.createElement('style');
   css.textContent =
     '.maRes{font-size:13px;color:var(--hrz-dim);margin:0 0 12px}' +
-    '.maRed{display:grid;grid-template-columns:1fr 1fr;gap:10px}' +
-    '.maUno{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;padding:12px 8px;border-radius:18px;border:1px solid var(--hrz-card-border);background:rgba(var(--pc-rgb),.05);color:inherit;font:inherit;--c:var(--pc)}' +
-    '.maUno.on{border-color:var(--c);background:rgba(var(--pc-rgb),.13)}' +
-    '.maUno b{font-size:13px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
-    '.maUno small{font-size:12px;color:var(--c)}.maUno svg{width:66px;height:66px;color:var(--c)}' +
-    '.hecho{--c:#35e07a}.fallido{--c:#ff7d7d}.cancelado,.libre{--c:#7f95a3}.pendiente{--c:#f2c14e}' +
+    '.maRed{display:flex;flex-direction:column}' +
+    '.maUno{display:flex;align-items:center;gap:12px;width:100%;padding:10px 0;border:0;border-top:1px solid var(--hrz-card-border);background:none;color:inherit;font:inherit;text-align:left;--c:var(--pc)}' +
+    '.maUno svg{width:42px;height:42px;flex-shrink:0;color:var(--c);border-radius:14px;background:rgba(var(--pc-rgb),.08);padding:4px}' +
+    '.maTxt{flex:1;min-width:0}.maTxt b,.maTxt span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.maTxt b{font-size:14px}.maTxt span{font-size:12px;color:var(--hrz-dim)}' +
+    '.maUno small{font-size:11px;color:var(--c);border:1px solid;border-radius:999px;padding:3px 9px;white-space:nowrap}' +
+    '.hecho{--c:#35c878}.fallido{--c:#ff6f6f}.cancelado,.libre{--c:#7f95a3}.pendiente{--c:#e9b949}' +
     '.en_curso .maBot{animation:maFlota 1.6s ease-in-out infinite}' +
     '.en_curso .maAro{animation:maGira 3s linear infinite;transform-origin:32px 36px}' +
     '.en_curso .maOjo{animation:maOjo 1.2s ease-in-out infinite}' +
-    '.maDet{margin-top:12px;padding:12px 14px;border-radius:14px;border:1px solid var(--hrz-card-border);font-size:13px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto}' +
     '@keyframes maFlota{50%{transform:translateY(-3px)}}@keyframes maGira{to{transform:rotate(360deg)}}@keyframes maOjo{50%{opacity:.3}}' +
     '@media (prefers-reduced-motion:reduce){.en_curso .maBot,.en_curso .maAro,.en_curso .maOjo{animation:none}}';
   document.head.appendChild(css);
@@ -37,9 +36,8 @@
 
   var resumen = document.createElement('p'); resumen.className = 'maRes';
   var red = document.createElement('div'); red.className = 'maRed';
-  var det = document.createElement('div'); det.className = 'maDet'; det.hidden = true;
-  caja.appendChild(resumen); caja.appendChild(red); caja.appendChild(det);
-  var lista = [], elegido = null;
+  caja.appendChild(resumen); caja.appendChild(red);
+  var lista = [];
 
   function ultimoPaso(x) {
     var p = x.pasos;
@@ -52,33 +50,19 @@
     var b = document.createElement('button');
     b.type = 'button';
     b.className = 'maUno ' + estado;
-    b.innerHTML = BOT;
-    var n = document.createElement('b'); n.textContent = nombre;
-    var s = document.createElement('small'); s.textContent = TXT[estado] || estado;
-    b.appendChild(n); b.appendChild(s);
-    if (sub) {
-      var t = document.createElement('b'); t.textContent = sub;
-      t.style.cssText = 'font-weight:400;opacity:.7';
-      b.appendChild(t);
-    }
+    b.innerHTML = BOT + '<span class="maTxt"><b></b><span></span></span><small></small>';
+    b.querySelector('b').textContent = sub || nombre;
+    b.querySelector('.maTxt span').textContent = sub ? nombre : 'Listo para trabajar';
+    b.querySelector('small').textContent = TXT[estado] || estado;
+    b.addEventListener('click', function () { if (window.modulosJarvis) window.modulosJarvis.abrir('trabajos'); });
     return b;
   }
   function pintar() {
     red.textContent = '';
-    det.hidden = true;
     var activos = lista.filter(function (x) { return x.estado === 'en_curso'; }).length;
-    resumen.textContent = lista.length ? activos + ' trabajando ahora' : 'Sus agentes están libres. Toque «Abrir» para darles un trabajo.';
+    resumen.textContent = activos ? activos + ' trabajando ahora' : 'Sin trabajos en curso';
     if (!lista.length) { red.appendChild(agente('Agente 1', 'libre')); return; }
-    lista.forEach(function (x, i) {
-      var b = agente('Agente ' + (i + 1), x.estado, x.titulo);
-      if (x.id === elegido) {
-        b.classList.add('on');
-        det.hidden = false;
-        det.textContent = (x.titulo || 'Trabajo') + '\n\n' + (x.resultado || ultimoPaso(x) || 'Aún no hay avances.');
-      }
-      b.addEventListener('click', function () { elegido = elegido === x.id ? null : x.id; pintar(); });
-      red.appendChild(b);
-    });
+    lista.slice(0, 3).forEach(function (x, i) { red.appendChild(agente('Agente ' + (i + 1), x.estado, x.titulo)); });
   }
   var ultima = '';
   function cargar() {
