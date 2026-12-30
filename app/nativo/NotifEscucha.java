@@ -220,7 +220,7 @@ public class NotifEscucha extends NotificationListenerService {
             return frase(trato, modo, app, quien, "", textos.get(0));
         }
         String t = (trato == null || trato.trim().isEmpty()) ? "Señor" : trato.trim();
-        String de = quien == null ? "" : quien.trim();
+        String de = nombreHablado(quien);
         if ("solo".equals(modo) || de.isEmpty()) {
             return t + ", tiene " + total + " nuevos mensajes en " + app + ".";
         }
@@ -383,19 +383,43 @@ public class NotifEscucha extends NotificationListenerService {
         return t + ", tiene " + cuantos + " mensajes nuevos en el grupo " + grupo + ".";
     }
 
+    private static int turno = 0;
+
+    /** Como decir el nombre: «Mi papá ❤️» pasa a «su papá»; a la pareja se le alterna el apodo. */
+    static synchronized String nombreHablado(String quien) {
+        if (quien == null) return "";
+        String n = quien.replace("\uFE0F", "").replaceAll("[^\\p{L}\\p{M}\\p{N} .'+-]", " ")
+                .replaceAll("\\s+", " ").trim();
+        if (n.isEmpty()) return quien.trim();
+        String b = n.toLowerCase();
+        boolean mio = b.startsWith("mi ");
+        String resto = mio ? b.substring(3).trim() : b;
+        if (resto.equals("papá") || resto.equals("papa") || resto.equals("pa")) return "su papá";
+        if (resto.equals("mamá") || resto.equals("mama") || resto.equals("ma")) return "su mamá";
+        if (!mio) return n;
+        if (resto.equals("princesa") || resto.equals("reina") || resto.equals("novia")) {
+            return (turno % 2 == 0) ? "su " + resto : (resto.equals("novia") ? "su pareja" : "su novia");
+        }
+        return "su " + n.substring(3).trim();
+    }
+
     /** Arma la frase que dice Jarvis, segun el modo elegido (solo / quien / completo). */
     static String frase(String trato, String modo, String app, String quien, String grupo, String texto) {
         String t = (trato == null || trato.trim().isEmpty()) ? "Señor" : trato.trim();
-        String de = quien == null ? "" : quien.trim();
+        String de = nombreHablado(quien);
         String g = grupo == null ? "" : grupo.trim();
         String cuerpo = limpiar(texto);
         if ("solo".equals(modo) || de.isEmpty()) {
-            return t + ", tiene un nuevo mensaje en " + app + ".";
+            return t + ", tiene un mensaje en " + app + ".";
         }
         if ("completo".equals(modo) && !cuerpo.isEmpty()) {
             return t + ", " + de + (g.isEmpty() ? "" : ", del grupo " + g + ",") + " le escribe por " + app + ": " + cuerpo;
         }
-        return t + ", tiene un nuevo mensaje de " + de + (g.isEmpty() ? "" : ", del grupo " + g + ",") + " en " + app + ".";
+        String donde = g.isEmpty() ? "" : ", del grupo " + g + ",";
+        int v = turno++ % 3;
+        if (v == 1) return t + ", " + de + donde + " le escribió por " + app + ".";
+        if (v == 2) return t + ", le llegó un mensaje de " + de + donde + " por " + app + ".";
+        return t + ", tiene un mensaje de " + de + donde + " en " + app + ".";
     }
 
     /** Para leer en voz alta: enlaces largos pasan a «un enlace» y el texto se recorta. */
