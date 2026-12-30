@@ -123,3 +123,41 @@ def latido():
             'actualizado': datetime.now(timezone.utc).isoformat()})
         return jsonify({'hecho': a['nombre']})   # uno por latido, para no pasar el limite de tiempo
     return jsonify({'hecho': None})
+
+
+@bp.route('/agentes', methods=['GET', 'POST'])
+@supa.requiere_login
+def mis_agentes():
+    try:
+        filas = supa._rest('GET', 'agentes', {'select': 'id,nombre,instruccion,hora,resultado,actualizado', 'order': 'creado.asc'})
+        if request.method == 'GET':
+            return jsonify(filas)
+        d = request.get_json(silent=True) or {}
+        nombre = str(d.get('nombre') or '').strip()[:80]
+        instruccion = str(d.get('instruccion') or '').strip()[:800]
+        hora = d.get('hora')
+        if not nombre or not instruccion or hora not in range(24):
+            return jsonify({'error': 'Falta el nombre, la tarea o la hora.'}), 400
+        if len(filas) >= 5:
+            return jsonify({'error': 'Maximo 5 agentes. Borre uno primero.'}), 400
+        fila = {'nombre': nombre, 'instruccion': instruccion, 'hora': hora}
+        try:
+            fila['zona'] = str(ZoneInfo(str(d.get('zona'))))
+        except Exception:
+            pass
+        supa._rest('POST', 'agentes', cuerpo=fila)
+        return jsonify({'ok': True})
+    except supa.SupaError as e:
+        print('[AGENTES]', e)
+        return jsonify({'error': 'No pude usar los agentes ahora.'}), 502
+
+
+@bp.route('/agentes/<uuid:aid>', methods=['DELETE'])
+@supa.requiere_login
+def borrar_agente(aid):
+    try:
+        supa._rest('DELETE', 'agentes', {'id': 'eq.%s' % aid})
+        return jsonify({'ok': True})
+    except supa.SupaError as e:
+        print('[AGENTES]', e)
+        return jsonify({'error': 'No pude borrarlo.'}), 502
