@@ -171,16 +171,6 @@
     });
   }
 
-  /* ---- Recordatorios (abre el panel de siempre) ---- */
-  crearTarjeta({
-    id: 'recordatorios', ic: 'recordatorios', t: 'Recordatorios', s: 'Tus avisos pendientes',
-    accion: function () {
-      cerrar();
-      var b = document.getElementById('sbRecordatorios');
-      if (b) b.click();
-    }
-  });
-
   /* ---- Acerca de ---- */
   var acerca = crearTarjeta({ id: 'acerca', ic: 'acerca', t: 'Acerca de', s: 'Qué es Jarvis y con qué funciona', tab: 'acerca' });
   moverVista(acerca, 'tabAcerca');

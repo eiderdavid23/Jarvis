@@ -174,64 +174,6 @@ HERRAMIENTAS = [
         }
     },
     {
-        'name': 'ver_pantalla',
-        'description': (
-            'Lee lo que hay AHORA en la pantalla del celular del usuario: apps, botones, textos y '
-            'campos, cada uno con sus coordenadas x,y. Usala antes de tocar o escribir y despues de '
-            'cada accion para comprobar el resultado. Solo funciona si el usuario activo las Manos '
-            'en la app de Jarvis para Android. En juegos (Minecraft) o apps que dibujan su propia '
-            'pantalla el texto sale casi vacio: usa imagen=true para recibir una captura.'
-        ),
-        'parameters': {
-            'type': 'object',
-            'properties': {
-                'dispositivo': {'type': 'string', 'description': 'Nombre del celular donde hacerlo, tal como lo dijo el usuario (ej. "celular de mi hermano"). Omitelo si el usuario solo tiene uno.'},
-                'imagen': {'type': 'boolean', 'description': 'true para recibir ademas una captura de la pantalla como imagen (solo con modelos Gemini). Necesaria en juegos.'}
-            }
-        }
-    },
-    {
-        'name': 'controlar_dispositivo',
-        'description': (
-            'Hace UNA accion en el celular del usuario: tocar, escribir, pulsar una tecla, hacer '
-            'scroll, esperar, abrir una app (abrir_app) o enviar un WhatsApp completo (whatsapp_enviar, '
-            'todo en un solo paso: abre, busca el contacto, escribe y envia) o VARIOS pasos de golpe con '
-            'secuencia (mucho mas rapido que uno por uno). '
-            'Si el usuario no activo el modo automatico, debe aceptarla en una tarjeta en su pantalla. Usa las '
-            'coordenadas que te dio ver_pantalla. Para escribir, primero toca el campo y luego usa '
-            'escribir. Si el usuario rechaza la accion, no insistas.'
-        ),
-        'parameters': {
-            'type': 'object',
-            'properties': {
-                'accion': {'type': 'string', 'description': 'encender_pantalla (enciende la pantalla del celular y la desbloquea si el bloqueo es solo deslizar), apagar_pantalla (bloquea y apaga la pantalla), whatsapp_enviar (enviar un mensaje de WhatsApp a un contacto, en un solo paso), secuencia (varios pasos seguidos; usa el campo pasos), abrir_ajustes (ajustes de Android: wifi, bluetooth, pantalla, sonido, bateria...; va en texto), abrir_url (abrir un enlace https en la app que corresponda; va en texto), abrir_app (abrir una app por su nombre), tocar_texto (tocar un boton por su nombre), clic, doble_clic, clic_derecho (pulsacion larga), mantener (dedo quieto N segundos), arrastrar (deslizar el dedo; con segundos>0 lo deja quieto al final: caminar con el joystick), modo_juego (permiso unico de varios minutos para jugar Minecraft), escribir, tecla, scroll, esperar; y del celular SIN tocar la pantalla: linterna (modo encender o apagar), vibrar, bateria (porcentaje y si esta cargando) y volumen (modo subir o bajar con cantidad, silenciar, activar_sonido o poner con nivel de 0 a 100; canal multimedia, timbre o alarma), llamar (a un contacto de la agenda por su nombre, o a un numero), brillo (nivel de 0 a 100) y no_molestar (modo activar o desactivar)'},
-                'dispositivo': {'type': 'string', 'description': 'Nombre del celular donde hacerlo, tal como lo dijo el usuario (ej. "celular de mi hermano"). Omitelo si el usuario solo tiene uno.'},
-                'contacto': {'type': 'string', 'description': 'Nombre del contacto tal como lo dijo el usuario (para whatsapp_enviar o llamar). Solo el nombre, sin "chat de" ni "mensaje a".'},
-                'mensaje': {'type': 'string', 'description': 'Texto exacto del mensaje a enviar (para whatsapp_enviar)'},
-                'pasos': {'type': 'array', 'items': {'type': 'string'}, 'description': 'Para secuencia: lista de pasos, cada uno "accion: valor". Acciones: abrir (nombre de app), tocar (nombre del boton), escribir (texto), tecla (atras, inicio, enter...), scroll (abajo o arriba y opcional cantidad), esperar (segundos), url (enlace), ajustes (wifi, bluetooth...). Ejemplo: ["abrir: Spotify", "tocar: Buscar", "escribir: bad bunny", "tecla: enter"]. Maximo 10.'},
-                'x': {'type': 'integer', 'description': 'Coordenada x (para clic, doble_clic y clic_derecho)'},
-                'y': {'type': 'integer', 'description': 'Coordenada y (para clic, doble_clic y clic_derecho)'},
-                'texto': {'type': 'string', 'description': 'Texto a escribir (para escribir), nombre del elemento a tocar (para tocar_texto) o nombre de la app (para abrir_app)'},
-                'tecla': {'type': 'string', 'description': 'atras, inicio, recientes, notificaciones, enter o borrar (para tecla)'},
-                'direccion': {'type': 'string', 'description': 'arriba o abajo (para scroll)'},
-                'cantidad': {'type': 'integer', 'description': 'Veces que repite el scroll, de 1 a 10 (para scroll)'},
-                'segundos': {'type': 'integer', 'description': 'Segundos: de espera (esperar, 1 a 10), que dura la pulsacion (mantener, 1 a 10) o que el dedo se queda quieto al final de un arrastre (arrastrar, 0 a 10; 0 = deslizar rapido, para mirar)'},
-                'x1': {'type': 'integer', 'description': 'Inicio x del arrastre (para arrastrar)'},
-                'y1': {'type': 'integer', 'description': 'Inicio y del arrastre (para arrastrar)'},
-                'x2': {'type': 'integer', 'description': 'Final x del arrastre (para arrastrar)'},
-                'y2': {'type': 'integer', 'description': 'Final y del arrastre (para arrastrar)'},
-                'normalizado': {'type': 'boolean', 'description': 'true si x,y (o x1..y2) vienen de la cuadricula 0-1000 de una captura (clic, clic_derecho, mantener, arrastrar)'},
-                'minutos': {'type': 'integer', 'description': 'Minutos de modo juego, de 1 a 30 (para modo_juego); 0 lo desactiva'},
-                'modo': {'type': 'string', 'description': 'linterna: encender o apagar. volumen: subir, bajar, silenciar, activar_sonido o poner. no_molestar: activar o desactivar'},
-                'nivel': {'type': 'integer', 'description': 'Volumen exacto de 0 a 100 (volumen con modo poner) o brillo de 0 a 100 (brillo)'},
-                'canal': {'type': 'string', 'description': 'Que volumen: multimedia (por defecto), timbre o alarma'},
-                'numero': {'type': 'string', 'description': 'Numero de telefono a llamar (para llamar, si no hay contacto)'},
-                'imagen': {'type': 'boolean', 'description': 'true para recibir una captura de pantalla despues de la accion (solo Gemini). Util en juegos; no la pidas en cada accion.'}
-            },
-            'required': ['accion']
-        }
-    },
-    {
         'name': 'encender_linterna',
         'description': 'Enciende la linterna fisica del telefono del usuario.',
         'parameters': {'type': 'object', 'properties': {}}
@@ -335,108 +277,6 @@ HERRAMIENTAS = [
                 'parte': {'type': 'integer', 'description': 'Numero de parte a leer (empieza en 1)'}
             },
             'required': ['ruta']
-        }
-    },
-    {
-        'name': 'crear_recordatorio',
-        'description': (
-            'Crea un recordatorio que sonara a su hora. Usar cuando el usuario pida que le recuerdes algo '
-            '("recuerdame...", "avisame...", "ponme un recordatorio..."). Calcula fecha_hora a partir de la fecha '
-            'y hora ACTUAL que tienes, en la zona del usuario, formato YYYY-MM-DD HH:MM en 24 horas. Si dio el dia '
-            'pero no la hora, preguntale la hora antes de crearlo. Despues confirma de forma breve con el dia y la hora.'
-        ),
-        'parameters': {
-            'type': 'object',
-            'properties': {
-                'texto': {'type': 'string', 'description': 'Que hay que recordarle, en una frase corta y clara'},
-                'fecha_hora': {'type': 'string', 'description': 'Fecha y hora local del usuario, YYYY-MM-DD HH:MM (24 h)'}
-            },
-            'required': ['texto', 'fecha_hora']
-        }
-    },
-    {
-        'name': 'listar_recordatorios',
-        'description': 'Lista los recordatorios pendientes del usuario. Usar cuando pregunte que recordatorios tiene.',
-        'parameters': {'type': 'object', 'properties': {}}
-    },
-    {
-        'name': 'borrar_recordatorio',
-        'description': (
-            'Borra un recordatorio del usuario. Pasa unas palabras del texto del recordatorio (o su id si ya lo '
-            'listaste). Si hay varios que coinciden, devuelve candidatos: preguntale al usuario cual.'
-        ),
-        'parameters': {
-            'type': 'object',
-            'properties': {
-                'texto': {'type': 'string', 'description': 'Palabras del recordatorio a borrar'},
-                'id': {'type': 'string', 'description': 'Id exacto, si lo conoces por listar_recordatorios'}
-            }
-        }
-    },
-    {
-        'name': 'crear_tarea',
-        'description': (
-            'Programa una TAREA AUTOMATICA: algo que Jarvis hara solo a una hora (por ejemplo mandar un WhatsApp a '
-            'alguien hoy o manana a tal hora). Usar cuando el usuario pida que hagas algo DESPUES o a cierta hora '
-            '("mandale a Mama un mensaje a las 8", "manana a las 7 enviale..."). Si solo quiere que le avises a el, '
-            'usa crear_recordatorio. NO hagas la accion ahora: solo programala. Calcula fecha_hora a partir de la '
-            'fecha y hora ACTUAL que tienes, en la zona del usuario, formato YYYY-MM-DD HH:MM en 24 horas. Si falta '
-            'la hora, el contacto o el texto exacto del mensaje, preguntaselo ANTES de crearla. La instruccion debe '
-            'ser completa y SIN la hora, por ejemplo: Enviar por WhatsApp a Mama el mensaje: Buenos dias. Despues '
-            'confirma en una frase con el dia y la hora. Si el usuario dice EN CUAL dispositivo hacerlo (celular 2, el '
-            'celular de mi hermano, mi PC, la TV), pon ese nombre en dispositivo: se hara alli y no en el celular '
-            'desde el que habla. Si tiene varios celulares vinculados y no dijo en cual, la herramienta te lo avisara: '
-            'preguntaselo.'
-        ),
-        'parameters': {
-            'type': 'object',
-            'properties': {
-                'titulo': {'type': 'string', 'description': 'Nombre corto de la tarea (ej: WhatsApp a Mama)'},
-                'instruccion': {'type': 'string', 'description': 'Que debe hacer Jarvis a esa hora, completo y sin la hora'},
-                'fecha_hora': {'type': 'string', 'description': 'Fecha y hora local del usuario, YYYY-MM-DD HH:MM (24 h)'},
-                'dispositivo': {'type': 'string', 'description': 'Nombre del dispositivo donde hacerlo, tal como lo dijo el usuario (ej. celular 2). Omitelo si solo tiene uno.'}
-            },
-            'required': ['titulo', 'instruccion', 'fecha_hora']
-        }
-    },
-    {
-        'name': 'listar_tareas',
-        'description': 'Lista las tareas automaticas del usuario (pendientes y ya hechas). Usar cuando pregunte que tareas tiene programadas.',
-        'parameters': {'type': 'object', 'properties': {}}
-    },
-    {
-        'name': 'cancelar_tarea',
-        'description': (
-            'Cancela una tarea automatica pendiente. Pasa unas palabras de su titulo o de lo que hacia (o su id si '
-            'ya la listaste). Si hay varias que coinciden, devuelve candidatas: preguntale al usuario cual.'
-        ),
-        'parameters': {
-            'type': 'object',
-            'properties': {
-                'texto': {'type': 'string', 'description': 'Palabras de la tarea a cancelar'},
-                'id': {'type': 'string', 'description': 'Id exacto, si lo conoces por listar_tareas'}
-            }
-        }
-    },
-    {
-        'name': 'crear_trabajo',
-        'description': (
-            'Deja un TRABAJO EN SEGUNDO PLANO: una tarea larga o de varios pasos que Jarvis hara AHORA mismo por su '
-            'cuenta mientras el usuario hace otra cosa (investigar y resumir, revisar varias paginas, preparar algo, '
-            'hacer una secuencia de acciones en el celular o el PC). Usar cuando el usuario diga "hazlo en segundo '
-            'plano", "dejalo trabajando", "avisame cuando termines" o la tarea sea claramente larga. NO es para hacer '
-            'algo a una hora futura (para eso crear_tarea) ni para algo corto que puedes responder ahora. La '
-            'instruccion debe ser completa y autonoma, porque durante el trabajo Jarvis no podra hacer preguntas. '
-            'Despues confirma en una frase que quedo trabajando y que el avance se ve en el modulo Trabajos en segundo plano.'
-        ),
-        'parameters': {
-            'type': 'object',
-            'properties': {
-                'titulo': {'type': 'string', 'description': 'Nombre corto del trabajo'},
-                'instruccion': {'type': 'string', 'description': 'Que debe hacer Jarvis, completo y sin dudas pendientes'},
-                'dispositivo': {'type': 'string', 'description': 'Dispositivo donde hacerlo, si el usuario lo dijo. Si el trabajo no usa ningun dispositivo, pon ninguno.'}
-            },
-            'required': ['titulo', 'instruccion']
         }
     },
     {
@@ -2274,6 +2114,9 @@ def _fallo_archivos_proyecto(e):
     print('[ARCHIVOS PROYECTO]', e)
     return jsonify({'error': 'No pude usar los archivos del proyecto. Revise que supabase_archivos_proyecto.sql este ejecutado.'}), 502
 
+
+SYSTEM_PROMPT_BASE += (' IMPORTANTE: ya NO existen el control del celular, PC o TV, los recordatorios, '
+                       'las tareas ni los proyectos. No los ofrezcas; si te los piden, dilo.')
 
 @app.route('/proyectos/<uuid:proyecto_id>/archivos', methods=['GET'])
 @supa.requiere_login
